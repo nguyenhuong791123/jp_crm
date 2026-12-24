@@ -1,0 +1,457 @@
+<mxfile version="21.0.0">
+  <diagram id="crm-infra" name="学習塾CRM インフラ構成図">
+    <mxGraphModel dx="1800" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3200" pageHeight="2200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ========== 外部ユーザー領域 ========== -->
+        <mxCell id="ext-users-container" value="利用者" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontStyle=1;fontSize=13;verticalAlign=top;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="80" width="200" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="Webブラウザ&#xa;（教室スタッフ・管理者）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="ext-users-container">
+          <mxGeometry x="20" y="60" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mobile-app" value="モバイルアプリ&#xa;(iOS / Android)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="ext-users-container">
+          <mxGeometry x="20" y="160" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="data-migration" value="データ移行チーム&#xa;（インポートAPI利用）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="ext-users-container">
+          <mxGeometry x="20" y="250" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ========== CI/CD & App Store ========== -->
+        <mxCell id="cicd-container" value="CI/CD &amp; 配布" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontStyle=1;fontSize=12;verticalAlign=top;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="460" width="200" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="github-actions" value="GitHub Actions&#xa;（Web CI/CD）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="cicd-container">
+          <mxGeometry x="20" y="50" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mobile-cicd" value="GitHub Actions&#xa;（モバイルビルド・署名）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="cicd-container">
+          <mxGeometry x="20" y="120" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="secret-mgmt" value="シークレット管理&#xa;（署名鍵・証明書）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="cicd-container">
+          <mxGeometry x="20" y="190" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ========== 外部サービス ========== -->
+        <mxCell id="ext-services-container" value="外部サービス" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontStyle=1;fontSize=12;verticalAlign=top;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="780" width="200" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="app-store" value="App Store&#xa;(TestFlight含む)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="ext-services-container">
+          <mxGeometry x="20" y="50" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="google-play" value="Google Play" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="ext-services-container">
+          <mxGeometry x="20" y="120" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="line-external" value="LINE Messaging API&#xa;（将来対応・未確定）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="ext-services-container">
+          <mxGeometry x="20" y="190" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="old-systems" value="旧システム&#xa;(SuiteCRM / v2)&#xa;移行データ元（別契約）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="ext-services-container">
+          <mxGeometry x="20" y="260" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ses-smtp" value="Amazon SES&#xa;（メール送受信）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="ext-services-container">
+          <mxGeometry x="20" y="340" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ========== AWS ap-northeast-1 ========== -->
+        <mxCell id="aws-region" value="AWS ap-northeast-1（東京リージョン）" style="swimlane;startSize=36;whiteSpace=wrap;html=1;fillColor=#fff9e6;strokeColor=#d6b656;fontColor=#333333;fontStyle=1;fontSize=14;verticalAlign=top;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="260" y="40" width="2880" height="1340" as="geometry" />
+        </mxCell>
+
+        <!-- ========== 第1ゲート：ネットワーク到達 ========== -->
+        <mxCell id="gate1-container" value="第1ゲート：ネットワーク到達（環境分離・TLS終端）" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#333333;fontStyle=1;fontSize=12;verticalAlign=top;dashed=1;" vertex="1" parent="aws-region">
+          <mxGeometry x="20" y="60" width="400" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="cloudfront" value="Amazon CloudFront&#xa;（CDN・TLS終端）&#xa;dev / staging / prod&#xa;ドメイン分離" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="gate1-container">
+          <mxGeometry x="20" y="60" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="waf" value="AWS WAF&#xa;（IPフィルタ・レートリミット）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="gate1-container">
+          <mxGeometry x="220" y="60" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="alb" value="Application Load Balancer (ALB)&#xa;HTTPS / 443&#xa;ターゲットグループ → ECS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="gate1-container">
+          <mxGeometry x="20" y="170" width="360" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ========== VPC ========== -->
+        <mxCell id="vpc" value="VPC (10.0.0.0/16) — マルチAZ（AZ-a / AZ-c）" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f0f8ff;strokeColor=#4472c4;fontColor=#333333;fontStyle=1;fontSize=12;verticalAlign=top;dashed=0;" vertex="1" parent="aws-region">
+          <mxGeometry x="20" y="360" width="2840" height="940" as="geometry" />
+        </mxCell>
+
+        <!-- === Public Subnet === -->
+        <mxCell id="public-subnet" value="パブリックサブネット（マルチAZ）" style="swimlane;startSize=26;whiteSpace=wrap;html=1;fillColor=#e6f3ff;strokeColor=#4472c4;fontColor=#333333;fontStyle=0;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="vpc">
+          <mxGeometry x="20" y="40" width="440" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="nat-gw" value="NAT Gateway&#xa;（AZ-a / AZ-c）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="public-subnet">
+          <mxGeometry x="20" y="60" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ses-inbound" value="SES受信ルール&#xa;→ S3 → Lambda&#xa;（メール受信取込）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="public-subnet">
+          <mxGeometry x="220" y="60" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- === Private Subnet: BFF / API === -->
+        <mxCell id="private-app-subnet" value="プライベートサブネット：アプリケーション層（マルチAZ）" style="swimlane;startSize=26;whiteSpace=wrap;html=1;fillColor=#e6ffe6;strokeColor=#4472c4;fontColor=#333333;fontStyle=0;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="vpc">
+          <mxGeometry x="480" y="40" width="1200" height="880" as="geometry" />
+        </mxCell>
+
+        <!-- 第2ゲート注釈 -->
+        <mxCell id="gate2-label" value="第2ゲート：呼び出し元認証&#xa;（TLS検証・JWT短命トークン）" style="text;html=1;strokeColor=none;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;fontStyle=2;dashed=1;strokeColor=#d6b656;" vertex="1" parent="private-app-subnet">
+          <mxGeometry x="20" y="40" width="560" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- BFF -->
+        <mxCell id="bff-container" value="BFF（Backend for Frontend）&#xa;ECS Fargate タスク（マルチAZ）" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="private-app-subnet">
+          <mxGeometry x="20" y="100" width="560" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="bff-web" value="BFF（Web用）&#xa;・JWT検証&#xa;・SESキー等シークレット保持&#xa;・APIキー中継&#xa;・レートリミット" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="bff-container">
+          <mxGeometry x="20" y="60" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="bff-mobile" value="BFF（モバイル用）&#xa;・JWT検証&#xa;・トークン発行・更新&#xa;・シークレット保持&#xa;・レートリミット" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="bff-container">
+          <mxGeometry x="300" y="60" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="gate2-token" value="アクセストークン（JWT）+ リフレッシュトークン&#xa;発行・検証・短命（有効期限管理）" style="text;html=1;strokeColor=#82b366;fillColor=#f0fff0;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="bff-container">
+          <mxGeometry x="20" y="190" width="520" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bff-secret" value="【秘密情報保管場所】SES APIキー・外部APIキー&#xa;→ BFF / ゲートウェイのみ保持。ブラウザ・モバイルアプリバイナリには含めない" style="text;html=1;strokeColor=#b85450;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="bff-container">
+          <mxGeometry x="20" y="250" width="520" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- 第3ゲート注釈 -->
+        <mxCell id="gate3-label" value="第3ゲート：操作認可&#xa;（ユーザー権限・リソース所有権・state_version 検証）" style="text;html=1;strokeColor=none;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;fontStyle=2;dashed=1;strokeColor=#d6b656;" vertex="1" parent="private-app-subnet">
+          <mxGeometry x="20" y="420" width="560" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- API Server (Backend) -->
+        <mxCell id="api-container" value="バックエンドAPIサーバー&#xa;ECS Fargate タスク（マルチAZ）" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="private-app-subnet">
+          <mxGeometry x="20" y="480" width="560" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="api-auth" value="認証・認可モジュール&#xa;ロール／権限チェック&#xa;state_version検証（楽観的ロック）&#xa;idempotency_key検証" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="api-container">
+          <mxGeometry x="20" y="50" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="api-crm" value="CRM ドメイン層&#xa;見込み顧客・在籍生徒・保護者&#xa;問い合わせ履歴・タイムライン&#xa;コース・クラス管理" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="api-container">
+          <mxGeometry x="300" y="50" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="api-email" value="メール送受信サービス&#xa;（Amazon SES 連携）&#xa;タイムライン紐付け" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="api-container">
+          <mxGeometry x="20" y="170" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="api-import" value="インポートサービス&#xa;（データ一括取り込みAPI/バッチ）&#xa;旧ID保持・エラー詳細記録&#xa;idempotency_key管理" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="api-container">
+          <mxGeometry x="300" y="170" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="api-health" value="/health/live（アプリ生存確認）&#xa;/health/ready（RDS・SES等 依存リソース確認）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;dashed=1;" vertex="1" parent="api-container">
+          <mxGeometry x="20" y="270" width="520" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="api-pii-log" value="個人情報アクセスログ出力&#xa;論理削除・同意管理・削除依頼対応" style="text;html=1;strokeColor=#b85450;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="api-container">
+          <mxGeometry x="20" y="330" width="520" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Frontend Static Hosting -->
+        <mxCell id="frontend-container" value="フロントエンド（静的ホスティング）&#xa;ECS / S3 + CloudFront" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="private-app-subnet">
+          <mxGeometry x="620" y="100" width="560" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-web" value="Webフロントエンド&#xa;（SPA）&#xa;各種CRM画面&#xa;ダッシュボード" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="frontend-container">
+          <mxGeometry x="20" y="60" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-note" value="APIキー・シークレットは&#xa;一切含まない&#xa;（BFFへの中継のみ）" style="text;html=1;strokeColor=#b85450;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="frontend-container">
+          <mxGeometry x="300" y="60" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-ecr" value="Amazon ECR&#xa;（コンテナイメージリポジトリ）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="frontend-container">
+          <mxGeometry x="20" y="200" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-deploy-note" value="GitHub Actions → ECR Push → ECS Deploy" style="text;html=1;strokeColor=#b85450;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="frontend-container">
+          <mxGeometry x="280" y="200" width="260" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Async Worker -->
+        <mxCell id="worker-container" value="非同期ワーカー&#xa;ECS Fargate タスク（マルチAZ）" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="private-app-subnet">
+          <mxGeometry x="620" y="420" width="560" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-import" value="インポートバッチワーカー&#xa;・非同期一括取り込み処理&#xa;・成功件数・エラー詳細記録&#xa;・parser_error 構造化保持" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="worker-container">
+          <mxGeometry x="20" y="50" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-email" value="メール受信処理ワーカー&#xa;SES → S3 → Lambda&#xa;→ タイムライン紐付け" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="worker-container">
+          <mxGeometry x="300" y="50" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-sqs" value="Amazon SQS&#xa;（非同期キュー）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="worker-container">
+          <mxGeometry x="20" y="180" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-lambda" value="AWS Lambda&#xa;（SES受信 → S3 → 取込起動）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="worker-container">
+          <mxGeometry x="300" y="180" width="240" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- === Private Subnet: データ層 === -->
+        <mxCell id="private-data-subnet" value="プライベートサブネット：データ層（マルチAZ）" style="swimlane;startSize=26;whiteSpace=wrap;html=1;fillColor=#fce4d6;strokeColor=#c0392b;fontColor=#333333;fontStyle=0;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="vpc">
+          <mxGeometry x="1700" y="40" width="1120" height="880" as="geometry" />
+        </mxCell>
+
+        <!-- RDS -->
+        <mxCell id="rds-container" value="Amazon RDS (Aurora PostgreSQL)&#xa;マルチAZ（プライマリ + リードレプリカ）" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#fce4d6;strokeColor=#c0392b;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="private-data-subnet">
+          <mxGeometry x="20" y="40" width="560" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="rds-primary" value="RDS プライマリ&#xa;（書き込み）&#xa;AZ-a" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="rds-container">
+          <mxGeometry x="40" y="60" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="rds-replica" value="RDS リードレプリカ&#xa;（読み取り）&#xa;AZ-c" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="rds-container">
+          <mxGeometry x="300" y="60" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="rds-tables" value="主要テーブル：見込み顧客・生徒・保護者・コース・クラス&#xa;問い合わせ履歴・メールログ・ユーザー・ロール・権限&#xa;インポートジョブ・同意管理&#xa;全テーブルに state_version・旧ID保持カラム" style="text;html=1;strokeColor=#b85450;fillColor=#fff0ee;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="rds-container">
+          <mxGeometry x="20" y="190" width="520" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="rds-backup" value="RDS 自動バックアップ&#xa;（保持期間：別途確定 Q-05）" style="text;html=1;strokeColor=#c0392b;fillColor=#fff0ee;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="rds-container">
+          <mxGeometry x="20" y="300" width="520" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ElastiCache -->
+        <mxCell id="elasticache" value="Amazon ElastiCache (Redis)&#xa;（セッション・キャッシュ）&#xa;マルチAZ" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="private-data-subnet">
+          <mxGeometry x="620" y="60" width="460" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- S3 -->
+        <mxCell id="s3-container" value="Amazon S3" style="swimlane;startSize=26;whiteSpace=wrap;html=1;fillColor=#fce4d6;strokeColor=#c0392b;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="private-data-subnet">
+          <mxGeometry x="20" y="460" width="1060" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="s3-frontend" value="S3 バケット&#xa;（フロントエンド静的資材）" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="s3-container">
+          <mxGeometry x="20" y="60" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3-email" value="S3 バケット&#xa;（SES受信メール格納）" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="s3-container">
+          <mxGeometry x="300" y="60" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3-import" value="S3 バケット&#xa;（インポートファイル・CSVバッチ）" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="s3-container">
+          <mxGeometry x="580" y="60" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3-attach" value="S3 バケット&#xa;（添付ファイル・大容量ファイル）&#xa;参照パス＋ハッシュのみDB記録&#xa;署名付きURL（Presigned URL）でアップロード" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="s3-container">
+          <mxGeometry x="20" y="200" width="460" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="s3-lifecycle" value="S3 ライフサイクルポリシー&#xa;（保持期間別途確定 Q-05）" style="text;html=1;strokeColor=#c0392b;fillColor=#fff0ee;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;dashed=1;" vertex="1" parent="s3-container">
+          <mxGeometry x="520" y="200" width="520" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3-log" value="S3 バケット&#xa;（ログアーカイブ）" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="s3-container">
+          <mxGeometry x="20" y="310" width="240" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- === 監視・ログ層 === -->
+        <mxCell id="monitoring-container" value="監視・ログ（AWS CloudWatch）" style="swimlane;startSize=26;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#333333;fontStyle=1;fontSize=11;verticalAlign=top;dashed=1;" vertex="1" parent="vpc">
+          <mxGeometry x="20" y="260" width="440" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="cloudwatch-logs" value="CloudWatch Logs&#xa;アプリログ・エラーログ&#xa;アクセスログ（構造化形式）&#xa;個人情報アクセスログ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="monitoring-container">
+          <mxGeometry x="20" y="50" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="cloudwatch-alarm" value="CloudWatch Alarms&#xa;メトリクス監視&#xa;異常通知" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="monitoring-container">
+          <mxGeometry x="240" y="50" width="180" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- === Secrets Manager === -->
+        <mxCell id="secrets-manager" value="AWS Secrets Manager&#xa;（SES APIキー・DB接続情報&#xa;・外部APIキー等 シークレット一元管理）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="vpc">
+          <mxGeometry x="20" y="490" width="440" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- === Route53 === -->
+        <mxCell id="route53" value="Amazon Route 53&#xa;（DNS・環境別ドメイン管理）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="aws-region">
+          <mxGeometry x="20" y="360" width="220" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- === ACM === -->
+        <mxCell id="acm" value="AWS ACM&#xa;（TLS証明書管理）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="aws-region">
+          <mxGeometry x="260" y="360" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ===== EDGES ===== -->
+
+        <!-- ブラウザ → CloudFront -->
+        <mxCell id="e-browser-cf" value="HTTPS / 443" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="browser" target="cloudfront" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- モバイルアプリ → CloudFront -->
+        <mxCell id="e-mobile-cf" value="HTTPS / 443&#xa;JWT token" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="mobile-app" target="cloudfront" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- データ移行チーム → CloudFront (Import API) -->
+        <mxCell id="e-migrate-cf" value="HTTPS / 443&#xa;インポートAPI" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;" edge="1" source="data-migration" target="cloudfront" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- CloudFront → WAF -->
+        <mxCell id="e-cf-waf" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="cloudfront" target="waf" parent="gate1-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- WAF → ALB -->
+        <mxCell id="e-waf-alb" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="waf" target="alb" parent="gate1-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ALB → BFF-Web -->
+        <mxCell id="e-alb-bff-web" value="HTTP / 8080" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="alb" target="bff-web" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ALB → BFF-Mobile -->
+        <mxCell id="e-alb-bff-mobile" value="HTTP / 8081" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="alb" target="bff-mobile" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- BFF-Web → API Auth -->
+        <mxCell id="e-bff-web-api" value="HTTP（内部）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="bff-web" target="api-auth" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- BFF-Mobile → API Auth -->
+        <mxCell id="e-bff-mobile-api" value="HTTP（内部）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="bff-mobile" target="api-auth" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API Auth → CRM Domain -->
+        <mxCell id="e-auth-crm" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-auth" target="api-crm" parent="api-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API Server → RDS Primary -->
+        <mxCell id="e-api-rds" value="SQL / 5432" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-crm" target="rds-primary" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API Server → ElastiCache -->
+        <mxCell id="e-api-cache" value="Redis / 6379" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-auth" target="elasticache" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API Email → SES External -->
+        <mxCell id="e-api-ses" value="AWS SDK&#xa;（メール送信）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-email" target="ses-smtp" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API Import → SQS -->
+        <mxCell id="e-api-sqs" value="非同期キュー" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-import" target="worker-sqs" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- SQS → Import Worker -->
+        <mxCell id="e-sqs-worker" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="worker-sqs" target="worker-import" parent="worker-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- SES External → S3 Email (受信) -->
+        <mxCell id="e-ses-s3email" value="SES受信ルール → S3格納" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;" edge="1" source="ses-smtp" target="s3-email" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- S3 Email → Lambda -->
+        <mxCell id="e-s3email-lambda" value="S3イベント起動" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="s3-email" target="worker-lambda" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Lambda → Email Worker -->
+        <mxCell id="e-lambda-emailworker" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="worker-lambda" target="worker-email" parent="worker-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Email Worker → API (タイムライン紐付け) -->
+        <mxCell id="e-emailworker-api" value="タイムライン紐付けAPI呼出" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="worker-email" target="api-email" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Import Worker → RDS -->
+        <mxCell id="e-importworker-rds" value="SQL / 5432" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="worker-import" target="rds-primary" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Import Worker → S3 Import -->
+        <mxCell id="e-importworker-s3" value="CSVファイル読込" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="worker-import" target="s3-import" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Frontend → S3 Frontend -->
+        <mxCell id="e-frontend-s3" value="静的資材デプロイ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="frontend-web" target="s3-frontend" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Mobile App → S3 Attach (Presigned URL Upload) -->
+        <mxCell id="e-mobile-s3attach" value="Presigned URL&#xa;（署名付きURL）&#xa;添付ファイル直接アップロード" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;" edge="1" source="mobile-app" target="s3-attach" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- BFF → Secrets Manager -->
+        <mxCell id="e-bff-secrets" value="シークレット取得" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="bff-web" target="secrets-manager" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API → Secrets Manager -->
+        <mxCell id="e-api-secrets" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-email" target="secrets-manager" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- CloudWatch Logs → S3 Log -->
+        <mxCell id="e-cw-s3log" value="ログアーカイブ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;" edge="1" source="cloudwatch-logs" target="s3-log" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API → CloudWatch -->
+        <mxCell id="e-api-cw" value="構造化ログ出力" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="api-crm" target="cloudwatch-logs" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- GitHub Actions → ECR (Webデプロイ) -->
+        <mxCell id="e-ghactions-ecr" value="コンテナイメージPush&#xa;（Webデプロイ）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="github-actions" target="frontend-ecr" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Mobile CI/CD → App Store / Google Play -->
+        <mxCell id="e-mobilecicd-appstore" value="ビルド・署名 → 提出" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="mobile-cicd" target="app-store" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-mobilecicd-gplay" value="ビルド・署名 → 提出" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="mobile-cicd" target="google-play" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Mobile CI/CD → Secrets (署名鍵) -->
+        <mxCell id="e-mobilecicd-secret" value="署名鍵・証明書取得" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="mobile-cicd" target="secret-mgmt" parent="cicd-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- App Store → Mobile App (配布) -->
+        <mxCell id="e-appstore-mobile" value="アプリ配布" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;" edge="1" source="app-store" target="mobile-app" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-gplay-mobile" value="アプリ配布" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;" edge="1" source="google-play" target="mobile-app" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- LINE External → API (将来対応) -->
+        <mxCell id="e-line-api" value="Webhook（将来対応・未確定）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;strokeColor=#9673a6;" edge="1" source="line-external" target="api-crm" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Old Systems → Import API -->
+        <mxCell id="e-oldsys-import" value="REST API / CSV バッチ&#xa;（移行データ取込・別契約）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;dashed=1;strokeColor=#9673a6;" edge="1" source="old-systems" target="api-import" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Route53 → CloudFront -->
+        <mxCell id="e-r53-cf" value="DNS解決" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="route53" target="cloudfront" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ACM → CloudFront (TLS) -->
+        <mxCell id="e-acm-cf" value="TLS証明書" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="acm" target="cloudfront" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- NAT GW → Internet (外部通信) -->
+        <mxCell id="e-nat-ses" value="アウトバウンド&#xa;（SES API等）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="nat-gw" target="ses-smtp" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- RDS Primary → Replica (レプリケーション) -->
+        <mxCell id="e-rds-repl" value="非同期レプリケーション" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="rds-primary" target="rds-replica" parent="rds-container">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- SES Inbound (public subnet) → S3 Email -->
+        <mxCell id="e-sesinbound-s3" value="受信メール格納" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=10;" edge="1" source="ses-inbound" target="s3-email" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
