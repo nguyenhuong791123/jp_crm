@@ -1,0 +1,231 @@
+flowchart TD
+    login[ログイン画面]
+
+    login -->|認証成功| dashboard[ダッシュボード]
+    login -->|パスワードリセット| pwd_reset[パスワードリセット]
+    pwd_reset -->|再設定完了| login
+
+    dashboard -->|未対応問い合わせ・タスクへ| inquiry_list
+    dashboard -->|見込み生徒メニュー| prospect_list
+    dashboard -->|在籍生徒メニュー| student_list
+    dashboard -->|問い合わせメニュー| inquiry_list
+    dashboard -->|請求メニュー| billing_list
+    dashboard -->|授業・教材メニュー| lesson_list
+    dashboard -->|成績メニュー| grade_list
+    dashboard -->|マスタ管理| instructor_list
+    dashboard -->|システム管理| user_list
+
+    subgraph 生徒受講
+        subgraph 見込み生徒管理
+            prospect_list[見込み生徒一覧]
+            prospect_detail[見込み生徒詳細]
+            prospect_new[見込み生徒登録フォーム]
+            prospect_edit[見込み生徒編集フォーム]
+            prospect_list -->|新規登録| prospect_new
+            prospect_new -->|保存| prospect_list
+            prospect_new -->|キャンセル| prospect_list
+            prospect_list -->|行選択| prospect_detail
+            prospect_detail -->|編集| prospect_edit
+            prospect_edit -->|保存| prospect_detail
+            prospect_edit -->|キャンセル| prospect_detail
+            prospect_detail -->|入会手続きへ| enrollment_new
+            prospect_detail -->|クローズ操作| prospect_detail
+        end
+
+        subgraph 在籍生徒管理
+            student_list[在籍生徒一覧]
+            student_detail[在籍生徒詳細]
+            student_edit[在籍生徒編集フォーム]
+            student_list -->|行選択| student_detail
+            student_detail -->|編集| student_edit
+            student_edit -->|保存| student_detail
+            student_edit -->|キャンセル| student_detail
+        end
+
+        subgraph 受講契約管理
+            enrollment_list[受講契約一覧]
+            enrollment_detail[受講契約詳細]
+            enrollment_new[受講契約登録フォーム]
+            enrollment_edit[受講契約編集フォーム]
+            enrollment_list -->|新規登録| enrollment_new
+            enrollment_list -->|行選択| enrollment_detail
+            enrollment_new -->|保存・校舎管理者へ承認依頼| enrollment_detail
+            enrollment_new -->|キャンセル| enrollment_list
+            enrollment_detail -->|承認 校舎管理者| student_detail
+            enrollment_detail -->|編集| enrollment_edit
+            enrollment_edit -->|保存| enrollment_detail
+            enrollment_edit -->|キャンセル| enrollment_detail
+        end
+
+        subgraph 出欠管理
+            attendance_list[出欠一覧]
+            attendance_detail[出欠詳細]
+            attendance_new[出欠記録フォーム]
+            attendance_edit[出欠編集フォーム]
+            attendance_list -->|新規登録| attendance_new
+            attendance_list -->|行選択| attendance_detail
+            attendance_new -->|保存| attendance_list
+            attendance_new -->|キャンセル| attendance_list
+            attendance_detail -->|編集| attendance_edit
+            attendance_edit -->|保存| attendance_detail
+            attendance_edit -->|キャンセル| attendance_detail
+        end
+
+        subgraph 問い合わせ管理
+            inquiry_list[問い合わせ一覧]
+            inquiry_detail[問い合わせ詳細]
+            inquiry_new[問い合わせ登録フォーム]
+            inquiry_edit[問い合わせ編集フォーム]
+            mail_screen[メール送受信画面]
+            inquiry_list -->|新規登録| inquiry_new
+            inquiry_list -->|行選択| inquiry_detail
+            inquiry_new -->|保存| inquiry_detail
+            inquiry_new -->|キャンセル| inquiry_list
+            inquiry_detail -->|編集・ステータス変更| inquiry_edit
+            inquiry_edit -->|保存| inquiry_detail
+            inquiry_edit -->|キャンセル| inquiry_detail
+            inquiry_detail -->|メール作成・送信| mail_screen
+            mail_screen -->|送信完了・タイムラインへ紐付け| inquiry_detail
+            mail_screen -->|キャンセル| inquiry_detail
+        end
+    end
+
+    subgraph 授業教材
+        subgraph 時間割レッスン管理
+            lesson_list[時間割・レッスン一覧]
+            lesson_detail[レッスン詳細]
+            lesson_new[レッスン登録フォーム]
+            lesson_edit[レッスン編集フォーム]
+            lesson_list -->|新規登録| lesson_new
+            lesson_list -->|行選択| lesson_detail
+            lesson_new -->|保存| lesson_list
+            lesson_new -->|キャンセル| lesson_list
+            lesson_detail -->|編集| lesson_edit
+            lesson_edit -->|保存| lesson_detail
+            lesson_edit -->|キャンセル| lesson_detail
+        end
+
+        subgraph テスト成績管理
+            grade_list[成績一覧]
+            grade_detail[成績詳細]
+            grade_new[成績登録フォーム]
+            grade_edit[成績編集フォーム]
+            grade_list -->|新規登録| grade_new
+            grade_list -->|行選択| grade_detail
+            grade_new -->|保存| grade_list
+            grade_new -->|キャンセル| grade_list
+            grade_detail -->|編集| grade_edit
+            grade_edit -->|保存| grade_detail
+            grade_edit -->|キャンセル| grade_detail
+        end
+    end
+
+    subgraph 請求
+        subgraph 月謝請求管理
+            billing_list[請求一覧]
+            billing_detail[請求詳細]
+            billing_new[請求登録フォーム]
+            billing_edit[請求編集フォーム]
+            billing_list -->|新規登録| billing_new
+            billing_list -->|行選択| billing_detail
+            billing_new -->|保存| billing_list
+            billing_new -->|キャンセル| billing_list
+            billing_detail -->|編集・修正| billing_edit
+            billing_edit -->|保存| billing_detail
+            billing_edit -->|キャンセル| billing_detail
+            billing_detail -->|一括発行・送付| billing_detail
+            billing_detail -->|入金確認・ステータス更新| billing_detail
+        end
+    end
+
+    subgraph マスタ管理
+        subgraph 講師管理
+            instructor_list[講師一覧]
+            instructor_detail[講師詳細]
+            instructor_new[講師登録フォーム]
+            instructor_edit[講師編集フォーム]
+            instructor_list -->|新規登録| instructor_new
+            instructor_list -->|行選択| instructor_detail
+            instructor_new -->|保存| instructor_list
+            instructor_new -->|キャンセル| instructor_list
+            instructor_detail -->|編集| instructor_edit
+            instructor_edit -->|保存| instructor_detail
+            instructor_edit -->|キャンセル| instructor_detail
+        end
+
+        subgraph 教室管理
+            classroom_list[教室一覧]
+            classroom_detail[教室詳細]
+            classroom_new[教室登録フォーム]
+            classroom_edit[教室編集フォーム]
+            classroom_list -->|新規登録| classroom_new
+            classroom_list -->|行選択| classroom_detail
+            classroom_new -->|保存| classroom_list
+            classroom_new -->|キャンセル| classroom_list
+            classroom_detail -->|編集| classroom_edit
+            classroom_edit -->|保存| classroom_detail
+            classroom_edit -->|キャンセル| classroom_detail
+        end
+    end
+
+    subgraph システム管理_sysadmin
+        user_list[ユーザー管理画面]
+        user_edit[ユーザー登録・編集フォーム]
+        role_setting[ロール・権限設定画面]
+        import_mgmt[インポート管理画面]
+        sys_setting[システム設定画面]
+        health_check[ヘルスチェック確認画面]
+        user_list -->|新規登録・編集| user_edit
+        user_edit -->|保存| user_list
+        user_edit -->|キャンセル| user_list
+        user_list -->|ロール・権限設定| role_setting
+        role_setting -->|保存| user_list
+    end
+
+    dashboard -->|インポート管理| import_mgmt
+    dashboard -->|システム設定| sys_setting
+    dashboard -->|ヘルスチェック| health_check
+
+    enrollment_detail -->|承認後 自動で在籍生徒作成| student_list
+    enrollment_detail -->|承認後 自動で請求書生成| billing_list
+
+    subgraph モバイルアプリ_Mobile
+        m_login[ログイン]
+        m_home[スクール運営ホーム]
+        m_student_list[在籍生徒一覧]
+        m_student_detail[在籍生徒詳細]
+        m_prospect_list[見込み生徒一覧]
+        m_prospect_detail[見込み生徒詳細]
+        m_attendance_list[出欠一覧]
+        m_attendance_form[出欠記録フォーム]
+        m_inquiry_list[問い合わせ一覧]
+        m_inquiry_detail[問い合わせ詳細]
+        m_inquiry_form[問い合わせ登録フォーム]
+        m_notification[通知一覧]
+        m_billing_list[請求一覧]
+        m_setting[設定]
+
+        m_login -->|認証成功| m_home
+        m_home -->|在籍生徒| m_student_list
+        m_home -->|見込み生徒| m_prospect_list
+        m_home -->|出欠| m_attendance_list
+        m_home -->|問い合わせ| m_inquiry_list
+        m_home -->|通知| m_notification
+        m_home -->|請求| m_billing_list
+        m_home -->|設定| m_setting
+        m_student_list -->|行選択| m_student_detail
+        m_student_detail -->|戻る| m_student_list
+        m_prospect_list -->|行選択| m_prospect_detail
+        m_prospect_detail -->|戻る| m_prospect_list
+        m_attendance_list -->|新規記録| m_attendance_form
+        m_attendance_form -->|保存| m_attendance_list
+        m_attendance_form -->|キャンセル| m_attendance_list
+        m_inquiry_list -->|行選択| m_inquiry_detail
+        m_inquiry_list -->|新規登録| m_inquiry_form
+        m_inquiry_detail -->|戻る| m_inquiry_list
+        m_inquiry_form -->|保存| m_inquiry_list
+        m_inquiry_form -->|キャンセル| m_inquiry_list
+    end
+
+    dashboard -->|ログアウト| login
+    m_home -->|ログアウト| m_login
