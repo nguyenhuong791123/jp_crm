@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../lib/core/api_client.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../widgets/skeleton_loader.dart';

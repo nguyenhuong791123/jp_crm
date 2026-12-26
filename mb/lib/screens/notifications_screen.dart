@@ -155,8 +155,10 @@ class _NotificationItem extends StatelessWidget {
                 ),
           onTap: () {
             context.read<NotificationProvider>().markAsRead(notification.id);
-            if (notification.link != null) {
-              context.go(notification.link!);
+            // サーバーから受け取ったリンクは内部パス（/始まり）のみ許可する
+            final link = notification.link;
+            if (link != null && link.startsWith('/')) {
+              context.go(link);
             }
           },
         ),

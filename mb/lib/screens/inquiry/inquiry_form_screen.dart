@@ -18,7 +18,6 @@ class _InquiryFormScreenState extends State<InquiryFormScreen> {
   String? _type;
   String? _channel;
   String _priority = '通常';
-  String _status = '未対応';
   final _guardianNameCtrl = TextEditingController();
   final _studentNameCtrl = TextEditingController();
   final _contentCtrl = TextEditingController();
