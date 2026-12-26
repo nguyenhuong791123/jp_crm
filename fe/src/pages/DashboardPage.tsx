@@ -13,43 +13,55 @@ import {
   Legend,
 } from "recharts";
 import client from "../api/client";
-import type { Deal, Customer, Activity } from "../types";
 
-const STAGE_LABELS: Record<string, string> = {
-  prospecting: "見込み",
-  qualification: "要件確認",
-  proposal: "提案",
-  negotiation: "交渉",
-  closed_won: "受注",
-  closed_lost: "失注",
-};
+interface KpiItem {
+  key: string;
+  label: string;
+  value: number | string;
+  unit: string;
+  trend: number;
+  tone: string;
+  target: number;
+  achievement: number;
+  link: string;
+}
 
-const STAGE_COLORS: Record<string, string> = {
-  prospecting: "#94a3b8",
-  qualification: "#60a5fa",
-  proposal: "#a78bfa",
-  negotiation: "#fb923c",
-  closed_won: "#4ade80",
-  closed_lost: "#f87171",
+interface DashboardData {
+  kpis: KpiItem[];
+  charts: {
+    student_trend: { month: string; value: number; target: number }[];
+    funnel: { label: string; value: number }[];
+    course_donut: { label: string; value: number }[];
+    enroll_trend: { month: string; enrolled: number; withdrawn: number }[];
+  };
+  alerts: { tone: string; title: string; body: string; link: string }[];
+  tasks: { title: string; due: string; status: string }[];
+}
+
+const TONE_COLORS: Record<string, string> = {
+  success: "#4ade80",
+  warning: "#fb923c",
+  danger: "#f87171",
+  primary: "#60a5fa",
+  neutral: "#94a3b8",
 };
 
 export default function DashboardPage() {
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all([
-      client.get<Deal[]>("/deals"),
-      client.get<Customer[]>("/customers"),
-      client.get<Activity[]>("/activities"),
-    ]).then(([d, c, a]) => {
-      setDeals(d.data);
-      setCustomers(c.data);
-      setActivities(a.data);
-      setLoading(false);
-    });
+    client
+      .get<{ status: string; data: DashboardData }>("/dashboard")
+      .then((res) => {
+        setData(res.data.data);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError("ダッシュボードのデータを取得できませんでした");
+        setLoading(false);
+      });
   }, []);
 
   if (loading) {
@@ -60,139 +72,120 @@ export default function DashboardPage() {
     );
   }
 
-  const totalAmount = deals
-    .filter((d) => d.stage !== "closed_lost")
-    .reduce((sum, d) => sum + (d.amount || 0), 0);
-
-  const wonAmount = deals
-    .filter((d) => d.stage === "closed_won")
-    .reduce((sum, d) => sum + (d.amount || 0), 0);
-
-  // ステージ別件数
-  const stageData = Object.entries(STAGE_LABELS).map(([key, label]) => ({
-    stage: label,
-    count: deals.filter((d) => d.stage === key).length,
-    color: STAGE_COLORS[key],
-  }));
-
-  const pieData = stageData.filter((s) => s.count > 0);
+  if (error || !data) {
+    return (
+      <div className="p-8">
+        <p className="text-red-600">{error || "データがありません"}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8">
       <h2 className="text-2xl font-bold text-gray-800 mb-6">ダッシュボード</h2>
 
       {/* KPI カード */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <KpiCard label="顧客数" value={customers.length} unit="社" color="blue" />
-        <KpiCard label="商談数" value={deals.length} unit="件" color="purple" />
-        <KpiCard
-          label="パイプライン金額"
-          value={`¥${(totalAmount / 10000).toFixed(0)}万`}
-          color="orange"
-        />
-        <KpiCard
-          label="受注金額"
-          value={`¥${(wonAmount / 10000).toFixed(0)}万`}
-          color="green"
-        />
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        {data.kpis.map((kpi) => (
+          <div
+            key={kpi.key}
+            className="bg-white rounded-xl shadow p-5 border-l-4"
+            style={{ borderColor: TONE_COLORS[kpi.tone] || "#94a3b8" }}
+          >
+            <p className="text-sm text-gray-500">{kpi.label}</p>
+            <p className="text-3xl font-bold text-gray-800 mt-1">
+              {kpi.value}
+              <span className="text-lg font-normal text-gray-500 ml-1">{kpi.unit}</span>
+            </p>
+            {kpi.trend !== 0 && (
+              <p
+                className={`text-sm mt-1 ${
+                  kpi.trend > 0 ? "text-green-600" : "text-red-600"
+                }`}
+              >
+                {kpi.trend > 0 ? "▲" : "▼"} {Math.abs(kpi.trend)}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* ステージ別商談数 棒グラフ */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <h3 className="text-lg font-semibold text-gray-700 mb-4">ステージ別商談数</h3>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={stageData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="stage" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} />
-              <Tooltip />
-              <Bar dataKey="count" name="件数">
-                {stageData.map((entry, index) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        {/* 在籍生徒数推移 */}
+        {data.charts.student_trend && data.charts.student_trend.length > 0 && (
+          <div className="bg-white rounded-xl shadow p-6">
+            <h3 className="text-lg font-semibold text-gray-700 mb-4">在籍生徒数推移（12ヶ月）</h3>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={data.charts.student_trend}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" tick={{ fontSize: 10 }} />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="value" name="在籍数" fill="#60a5fa" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
 
-        {/* ステージ別 円グラフ */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <h3 className="text-lg font-semibold text-gray-700 mb-4">商談ステージ構成</h3>
-          <ResponsiveContainer width="100%" height={240}>
-            <PieChart>
-              <Pie
-                data={pieData}
-                dataKey="count"
-                nameKey="stage"
-                cx="50%"
-                cy="50%"
-                outerRadius={80}
-                label={({ stage, percent }) =>
-                  `${stage} ${(percent * 100).toFixed(0)}%`
-                }
-              >
-                {pieData.map((entry, index) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
-              </Pie>
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+        {/* 入会ファネル */}
+        {data.charts.funnel && data.charts.funnel.length > 0 && (
+          <div className="bg-white rounded-xl shadow p-6">
+            <h3 className="text-lg font-semibold text-gray-700 mb-4">入会ファネル</h3>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={data.charts.funnel} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis type="number" allowDecimals={false} />
+                <YAxis dataKey="label" type="category" tick={{ fontSize: 12 }} width={80} />
+                <Tooltip />
+                <Bar dataKey="value" name="件数" fill="#a78bfa" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
-      {/* 最近の活動 */}
-      <div className="bg-white rounded-xl shadow p-6">
-        <h3 className="text-lg font-semibold text-gray-700 mb-4">最近の活動</h3>
-        {activities.slice(0, 5).length === 0 ? (
-          <p className="text-gray-400">活動履歴はありません</p>
-        ) : (
-          <ul className="divide-y">
-            {activities.slice(0, 5).map((a) => (
-              <li key={a.id} className="py-3 flex items-start gap-3">
-                <span className="text-lg">
-                  {a.type === "call" ? "📞" : a.type === "meeting" ? "🤝" : "✉️"}
-                </span>
+      {/* アラート */}
+      {data.alerts && data.alerts.length > 0 && (
+        <div className="bg-white rounded-xl shadow p-6 mb-6">
+          <h3 className="text-lg font-semibold text-gray-700 mb-4">アラート</h3>
+          <div className="space-y-3">
+            {data.alerts.map((alert, i) => (
+              <div
+                key={i}
+                className="flex items-start gap-3 p-3 rounded-lg"
+                style={{ backgroundColor: `${TONE_COLORS[alert.tone]}20` }}
+              >
+                <span
+                  className="w-2 h-2 rounded-full mt-2 flex-shrink-0"
+                  style={{ backgroundColor: TONE_COLORS[alert.tone] }}
+                />
                 <div>
-                  <p className="font-medium text-gray-800">{a.subject}</p>
-                  <p className="text-sm text-gray-500">
-                    {new Date(a.created_at).toLocaleDateString("ja-JP")}
-                  </p>
+                  <p className="font-medium text-gray-800 text-sm">{alert.title}</p>
+                  <p className="text-gray-600 text-xs mt-0.5">{alert.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* タスク */}
+      {data.tasks && data.tasks.length > 0 && (
+        <div className="bg-white rounded-xl shadow p-6">
+          <h3 className="text-lg font-semibold text-gray-700 mb-4">本日のタスク</h3>
+          <ul className="divide-y">
+            {data.tasks.map((task, i) => (
+              <li key={i} className="py-3 flex items-center gap-3">
+                <span className="text-orange-500">📌</span>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-800">{task.title}</p>
+                  <p className="text-xs text-gray-500">期限: {task.due}</p>
                 </div>
               </li>
             ))}
           </ul>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function KpiCard({
-  label,
-  value,
-  unit,
-  color,
-}: {
-  label: string;
-  value: number | string;
-  unit?: string;
-  color: "blue" | "purple" | "orange" | "green";
-}) {
-  const colors = {
-    blue: "bg-blue-50 text-blue-700 border-blue-200",
-    purple: "bg-purple-50 text-purple-700 border-purple-200",
-    orange: "bg-orange-50 text-orange-700 border-orange-200",
-    green: "bg-green-50 text-green-700 border-green-200",
-  };
-  return (
-    <div className={`rounded-xl border p-6 ${colors[color]}`}>
-      <p className="text-sm font-medium opacity-80">{label}</p>
-      <p className="text-3xl font-bold mt-1">
-        {value}
-        {unit && <span className="text-lg font-normal ml-1">{unit}</span>}
-      </p>
+        </div>
+      )}
     </div>
   );
 }

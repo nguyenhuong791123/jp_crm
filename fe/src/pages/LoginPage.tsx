@@ -2,8 +2,15 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
+const DEMO_ROLES = [
+  { role: "system_admin", label: "👑 システム管理者でログイン", color: "blue" },
+  { role: "hq_admin", label: "🏢 本部管理者でログイン", color: "purple" },
+  { role: "campus_admin", label: "🏫 校舎管理者でログイン", color: "green" },
+  { role: "staff", label: "👤 スタッフでログイン", color: "gray" },
+] as const;
+
 export default function LoginPage() {
-  const { login, user } = useAuth();
+  const { login, demoLogin, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,11 +36,11 @@ export default function LoginPage() {
     }
   };
 
-  const demoLogin = async (demoEmail: string, demoPassword: string) => {
+  const handleDemoLogin = async (role: string) => {
     setError("");
     setLoading(true);
     try {
-      await login(demoEmail, demoPassword);
+      await demoLogin(role);
       navigate("/");
     } catch {
       setError("デモログインに失敗しました");
@@ -61,7 +68,7 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="メールアドレスを入力"
+              placeholder="例: admin@jprep.co.jp"
             />
           </div>
           <div>
@@ -92,22 +99,20 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6">
-          <p className="text-center text-sm text-gray-500 mb-3">デモアカウントでログイン</p>
+          <p className="text-center text-sm text-gray-500 mb-3">
+            デモアカウント（パスワード不要）
+          </p>
           <div className="space-y-2">
-            <button
-              onClick={() => demoLogin("admin@jprep.local", "admin1234")}
-              disabled={loading}
-              className="w-full border border-blue-300 text-blue-700 py-2 rounded-lg text-sm hover:bg-blue-50 transition-colors disabled:opacity-50"
-            >
-              👑 管理者でログイン (admin@jprep.local)
-            </button>
-            <button
-              onClick={() => demoLogin("hanako@jprep.local", "member1234")}
-              disabled={loading}
-              className="w-full border border-green-300 text-green-700 py-2 rounded-lg text-sm hover:bg-green-50 transition-colors disabled:opacity-50"
-            >
-              👤 メンバーでログイン (hanako@jprep.local)
-            </button>
+            {DEMO_ROLES.map(({ role, label }) => (
+              <button
+                key={role}
+                onClick={() => handleDemoLogin(role)}
+                disabled={loading}
+                className="w-full border border-blue-300 text-blue-700 py-2 rounded-lg text-sm hover:bg-blue-50 transition-colors disabled:opacity-50"
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </div>

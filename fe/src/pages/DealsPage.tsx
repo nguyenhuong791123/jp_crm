@@ -1,100 +1,79 @@
 import React, { useEffect, useState } from "react";
 import client from "../api/client";
-import type { Deal, Customer, User } from "../types";
 
-const STAGES = [
-  { value: "prospecting", label: "見込み" },
-  { value: "qualification", label: "要件確認" },
-  { value: "proposal", label: "提案" },
-  { value: "negotiation", label: "交渉" },
-  { value: "closed_won", label: "受注" },
-  { value: "closed_lost", label: "失注" },
-];
+interface Inquiry {
+  id: number;
+  inquiry_id: string;
+  inquiry_datetime: string | null;
+  campus: string | null;
+  inquiry_type: string | null;
+  channel: string | null;
+  priority: string;
+  status: string;
+  student_name: string | null;
+  guardian_name: string | null;
+  guardian_phone: string | null;
+  inquiry_content: string | null;
+  assignee: string | null;
+  created_at: string;
+}
 
-const STAGE_COLOR: Record<string, string> = {
-  prospecting: "bg-gray-100 text-gray-600",
-  qualification: "bg-blue-100 text-blue-700",
-  proposal: "bg-purple-100 text-purple-700",
-  negotiation: "bg-orange-100 text-orange-700",
-  closed_won: "bg-green-100 text-green-700",
-  closed_lost: "bg-red-100 text-red-700",
+const STATUS_LABEL: Record<string, string> = {
+  open: "未対応",
+  in_progress: "対応中",
+  escalated: "エスカレーション中",
+  closed: "完了",
+};
+
+const STATUS_COLOR: Record<string, string> = {
+  open: "bg-red-100 text-red-700",
+  in_progress: "bg-blue-100 text-blue-700",
+  escalated: "bg-orange-100 text-orange-700",
+  closed: "bg-green-100 text-green-700",
+};
+
+const PRIORITY_COLOR: Record<string, string> = {
+  通常: "bg-gray-100 text-gray-600",
+  "高（当日中）": "bg-orange-100 text-orange-700",
+  "緊急（即対応）": "bg-red-100 text-red-700",
 };
 
 export default function DealsPage() {
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<Deal | null>(null);
-  const [form, setForm] = useState<Partial<Deal>>({});
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
 
   const load = async () => {
     setLoading(true);
-    const [d, c, u] = await Promise.all([
-      client.get<Deal[]>("/deals"),
-      client.get<Customer[]>("/customers"),
-      client.get<User[]>("/users"),
-    ]);
-    setDeals(d.data);
-    setCustomers(c.data);
-    setUsers(u.data);
-    setLoading(false);
+    try {
+      const params: Record<string, string> = { per_page: "20", page: String(page) };
+      if (search) params.search = search;
+      if (statusFilter) params.status = statusFilter;
+      const res = await client.get<{
+        status: string;
+        data: Inquiry[];
+        meta: { total: number };
+      }>("/inquiries", { params });
+      setInquiries(res.data.data);
+      setTotal(res.data.meta?.total ?? 0);
+    } catch {
+      setInquiries([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     load();
-  }, []);
+  }, [page, statusFilter]);
 
-  const openCreate = () => {
-    setEditing(null);
-    setForm({ stage: "prospecting", probability: 50 });
-    setError("");
-    setShowForm(true);
-  };
-
-  const openEdit = (d: Deal) => {
-    setEditing(d);
-    setForm({ ...d });
-    setError("");
-    setShowForm(true);
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setError("");
-    try {
-      const payload = {
-        title: form.title,
-        customer_id: form.customer_id,
-        assigned_to: form.assigned_to || null,
-        stage: form.stage,
-        amount: form.amount ? Number(form.amount) : null,
-        expected_close_date: form.expected_close_date || null,
-        probability: form.probability ? Number(form.probability) : null,
-        description: form.description || null,
-      };
-      if (editing) {
-        await client.put(`/deals/${editing.id}`, payload);
-      } else {
-        await client.post("/deals", payload);
-      }
-      setShowForm(false);
-      await load();
-    } catch (e: unknown) {
-      const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(msg || "保存に失敗しました");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const deleteDeal = async (id: number) => {
-    if (!confirm("この商談を削除しますか？")) return;
-    await client.delete(`/deals/${id}`);
-    await load();
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPage(1);
+    load();
   };
 
   if (loading) return <div className="p-8 text-gray-500">読み込み中...</div>;
@@ -102,62 +81,84 @@ export default function DealsPage() {
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">商談管理</h2>
-        <button
-          onClick={openCreate}
-          className="bg-blue-700 text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition-colors"
+        <h2 className="text-2xl font-bold text-gray-800">問い合わせ管理</h2>
+        <span className="text-sm text-gray-500">全 {total} 件</span>
+      </div>
+
+      {/* 検索・フィルター */}
+      <div className="bg-white rounded-xl shadow p-4 mb-6 flex gap-3 flex-wrap">
+        <form onSubmit={handleSearch} className="flex gap-2 flex-1">
+          <input
+            className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="生徒名・保護者名・内容で検索"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-800"
+          >
+            検索
+          </button>
+        </form>
+        <select
+          className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
         >
-          + 新規商談
-        </button>
+          <option value="">すべてのステータス</option>
+          {Object.entries(STATUS_LABEL).map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
+        </select>
       </div>
 
       <div className="bg-white rounded-xl shadow overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-gray-600">
             <tr>
-              <th className="text-left px-4 py-3">タイトル</th>
-              <th className="text-left px-4 py-3">顧客</th>
+              <th className="text-left px-4 py-3">問い合わせID</th>
+              <th className="text-left px-4 py-3">生徒名 / 保護者名</th>
+              <th className="text-left px-4 py-3">種別</th>
+              <th className="text-left px-4 py-3">優先度</th>
               <th className="text-left px-4 py-3">担当者</th>
-              <th className="text-left px-4 py-3">ステージ</th>
-              <th className="text-left px-4 py-3">金額</th>
-              <th className="text-left px-4 py-3">確度</th>
-              <th className="px-4 py-3"></th>
+              <th className="text-left px-4 py-3">ステータス</th>
             </tr>
           </thead>
           <tbody className="divide-y">
-            {deals.map((d) => (
-              <tr key={d.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 font-medium text-gray-800">{d.title}</td>
-                <td className="px-4 py-3 text-gray-600">{d.customer?.company_name || "-"}</td>
-                <td className="px-4 py-3 text-gray-600">{d.assignee?.name || "-"}</td>
+            {inquiries.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                  該当する問い合わせがありません
+                </td>
+              </tr>
+            )}
+            {inquiries.map((inq) => (
+              <tr key={inq.id} className="hover:bg-gray-50">
+                <td className="px-4 py-3 font-mono text-xs text-gray-500">{inq.inquiry_id}</td>
+                <td className="px-4 py-3">
+                  <div className="font-medium text-gray-800">{inq.student_name || "-"}</div>
+                  <div className="text-xs text-gray-500">{inq.guardian_name || "-"}</div>
+                </td>
+                <td className="px-4 py-3 text-gray-600">{inq.inquiry_type || "-"}</td>
                 <td className="px-4 py-3">
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      STAGE_COLOR[d.stage] || "bg-gray-100 text-gray-600"
+                      PRIORITY_COLOR[inq.priority] || "bg-gray-100 text-gray-600"
                     }`}
                   >
-                    {STAGES.find((s) => s.value === d.stage)?.label || d.stage}
+                    {inq.priority}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-gray-700">
-                  {d.amount ? `¥${Number(d.amount).toLocaleString()}` : "-"}
-                </td>
-                <td className="px-4 py-3 text-gray-600">
-                  {d.probability != null ? `${d.probability}%` : "-"}
-                </td>
-                <td className="px-4 py-3 flex gap-2 justify-end">
-                  <button
-                    onClick={() => openEdit(d)}
-                    className="text-blue-600 hover:underline text-xs"
+                <td className="px-4 py-3 text-gray-600">{inq.assignee || "未割り当て"}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      STATUS_COLOR[inq.status] || "bg-gray-100 text-gray-600"
+                    }`}
                   >
-                    編集
-                  </button>
-                  <button
-                    onClick={() => deleteDeal(d.id)}
-                    className="text-red-500 hover:underline text-xs"
-                  >
-                    削除
-                  </button>
+                    {STATUS_LABEL[inq.status] || inq.status}
+                  </span>
                 </td>
               </tr>
             ))}
@@ -165,124 +166,25 @@ export default function DealsPage() {
         </table>
       </div>
 
-      {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b">
-              <h3 className="text-lg font-semibold">{editing ? "商談を編集" : "新規商談"}</h3>
-              <button onClick={() => setShowForm(false)} className="text-gray-400 text-xl">✕</button>
-            </div>
-            <div className="p-6 space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">タイトル *</label>
-                <input
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={form.title || ""}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">顧客 *</label>
-                <select
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={form.customer_id || ""}
-                  onChange={(e) => setForm({ ...form, customer_id: Number(e.target.value) })}
-                >
-                  <option value="">選択してください</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.company_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">担当者</label>
-                <select
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={form.assigned_to || ""}
-                  onChange={(e) =>
-                    setForm({ ...form, assigned_to: e.target.value ? Number(e.target.value) : null })
-                  }
-                >
-                  <option value="">未割り当て</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">ステージ</label>
-                <select
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={form.stage || "prospecting"}
-                  onChange={(e) => setForm({ ...form, stage: e.target.value })}
-                >
-                  {STAGES.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">金額 (円)</label>
-                <input
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  type="number"
-                  value={form.amount || ""}
-                  onChange={(e) => setForm({ ...form, amount: e.target.value ? Number(e.target.value) : undefined })}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">受注予定日</label>
-                <input
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  type="date"
-                  value={form.expected_close_date || ""}
-                  onChange={(e) => setForm({ ...form, expected_close_date: e.target.value || null })}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">確度 (%)</label>
-                <input
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={form.probability ?? ""}
-                  onChange={(e) => setForm({ ...form, probability: e.target.value ? Number(e.target.value) : undefined })}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">説明</label>
-                <textarea
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  rows={3}
-                  value={form.description || ""}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                />
-              </div>
-              {error && <p className="text-red-600 text-sm">{error}</p>}
-              <div className="flex gap-2 justify-end pt-2">
-                <button
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 border rounded-lg text-sm"
-                >
-                  キャンセル
-                </button>
-                <button
-                  onClick={save}
-                  disabled={saving}
-                  className="px-4 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 disabled:opacity-50"
-                >
-                  {saving ? "保存中..." : "保存"}
-                </button>
-              </div>
-            </div>
-          </div>
+      {total > 20 && (
+        <div className="flex justify-center gap-2 mt-4">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+            className="px-3 py-1 border rounded-lg text-sm disabled:opacity-50"
+          >
+            前へ
+          </button>
+          <span className="px-3 py-1 text-sm text-gray-600">
+            {page} / {Math.ceil(total / 20)}
+          </span>
+          <button
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page >= Math.ceil(total / 20)}
+            className="px-3 py-1 border rounded-lg text-sm disabled:opacity-50"
+          >
+            次へ
+          </button>
         </div>
       )}
     </div>

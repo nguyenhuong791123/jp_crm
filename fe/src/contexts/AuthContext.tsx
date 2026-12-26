@@ -5,6 +5,7 @@ import client from "../api/client";
 interface AuthContextValue {
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
+  demoLogin: (role: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -17,13 +18,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await client.post<{ access_token: string; user: User }>("/auth/login", {
-      email,
-      password,
-    });
-    localStorage.setItem("token", res.data.access_token);
-    localStorage.setItem("user", JSON.stringify(res.data.user));
-    setUser(res.data.user);
+    const res = await client.post<{ status: string; data: { token: string; user: User } }>(
+      "/auth/login",
+      { email, password }
+    );
+    const { token, user: userData } = res.data.data;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(userData));
+    setUser(userData);
+  }, []);
+
+  const demoLogin = useCallback(async (role: string) => {
+    const res = await client.post<{ status: string; data: { token: string; user: User } }>(
+      "/auth/demo-login",
+      { role }
+    );
+    const { token, user: userData } = res.data.data;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(userData));
+    setUser(userData);
   }, []);
 
   const logout = useCallback(() => {
@@ -33,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, demoLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );

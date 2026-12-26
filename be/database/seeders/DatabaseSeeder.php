@@ -15,15 +15,6 @@ class DatabaseSeeder extends Seeder
             BusinessFlowSeeder::class,
             ServerSettingSeeder::class,
             ClassroomSeeder::class,
-            InstructorSeeder::class,
-            StudentSeeder::class,
-            EnrollmentSeeder::class,
-            AttendanceSeeder::class,
-            InquirySeeder::class,
-            LessonScheduleSeeder::class,
-            GradeSeeder::class,
-            BillingSeeder::class,
-            ReenrollSeeder::class,
         ]);
     }
 }

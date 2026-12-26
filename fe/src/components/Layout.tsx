@@ -7,7 +7,6 @@ const navItems = [
   { to: "/customers", label: "顧客管理", icon: "🏢" },
   { to: "/deals", label: "商談管理", icon: "💼" },
   { to: "/activities", label: "活動履歴", icon: "📋" },
-  { to: "/emails", label: "メール送信", icon: "✉️" },
 ];
 
 export default function Layout() {
@@ -45,26 +44,11 @@ export default function Layout() {
               <span>{item.label}</span>
             </NavLink>
           ))}
-          {user?.role === "admin" && (
-            <NavLink
-              to="/users"
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-6 py-3 text-sm transition-colors ${
-                  isActive
-                    ? "bg-blue-700 text-white"
-                    : "text-blue-200 hover:bg-blue-800 hover:text-white"
-                }`
-              }
-            >
-              <span>👥</span>
-              <span>ユーザー管理</span>
-            </NavLink>
-          )}
         </nav>
         <div className="p-4 border-t border-blue-800">
           <div className="text-sm text-blue-300 mb-2">
             <div className="font-medium text-white">{user?.name}</div>
-            <div>{user?.role === "admin" ? "管理者" : "メンバー"}</div>
+            <div>{user?.role}</div>
           </div>
           <button
             onClick={handleLogout}
