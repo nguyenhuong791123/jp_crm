@@ -24,37 +24,6 @@ class LessonScheduleController extends Controller
         if ($format = $request->get('format')) $query->where('format', $format);
         if ($status = $request->get('status')) $query->where('status', $status);
         if ($instructor = $request->get('instructor')) $query->where('instructor_id', $instructor);
-        if ($day = $request->get('day')) {
-            $query->whereRaw("EXTRACT(DOW FROM lesson_date) = ?", [$this->dayToNum($day)]);
-        }
-        if ($from = $request->get('from')) $query->where('lesson_date', '>=', $from);FILE: be/app/Http/Controllers/LessonScheduleController.php
-```php
-<?php
-
-namespace App\Http\Controllers;
-
-use App\Http\Response\ApiResponse;
-use App\Models\LessonSchedule;
-use App\Models\AuditLog;
-use Illuminate\Http\Request;
-
-class LessonScheduleController extends Controller
-{
-    public function index(Request $request)
-    {
-        $query = LessonSchedule::query();
-
-        if ($search = $request->get('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('class_name', 'like', "%{$search}%")
-                  ->orWhere('instructor_id', 'like', "%{$search}%")
-                  ->orWhere('room_id', 'like', "%{$search}%");
-            });
-        }
-        if ($program = $request->get('program')) $query->where('program', $program);
-        if ($format = $request->get('format')) $query->where('format', $format);
-        if ($status = $request->get('status')) $query->where('status', $status);
-        if ($instructor = $request->get('instructor')) $query->where('instructor_id', $instructor);
         if ($from = $request->get('from')) $query->where('lesson_date', '>=', $from);
         if ($to = $request->get('to')) $query->where('lesson_date', '<=', $to);
 
@@ -151,4 +120,3 @@ class LessonScheduleController extends Controller
         return sprintf('LSN-%s-%05d', $year, $seq);
     }
 }
-```

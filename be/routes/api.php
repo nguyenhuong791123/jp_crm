@@ -95,7 +95,6 @@ Route::middleware('auth.jwt')->group(function () {
 
     // ワークフロー管理
     Route::apiResource('workflows', WorkflowController::class);
-    Route::apiResource('workflows/{workflowId}/states', WorkflowController::class . '@states');
     Route::get('/workflows/{workflowId}/transitions', [WorkflowController::class, 'transitions']);
 
     // 業務フロー管理
