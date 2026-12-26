@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Figma export: VNEXT Resource / Dashboard (Frame: Desktop 1440 / Dark) -->
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>リソース稼働・経営サマリーダッシュボード</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="layout.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand__logo">V</div>
+      <div><div class="brand__name">VNEXT</div><div class="brand__sub">リソース管理システム</div></div>
+    </div>
+    <a class="nav__item nav__item--active" href="#">リソース稼働・経営サマリー</a>
+    <div class="nav__group">アサイン・稼働</div>
+    <a class="nav__item" href="#">アサイン管理</a>
+    <a class="nav__item" href="#">アサイン表 (ガント)</a>
+    <a class="nav__item" href="#">空きリソース検索</a>
+    <a class="nav__item" href="#">実績工数登録</a>
+    <div class="nav__group">プロジェクト・顧客</div>
+    <a class="nav__item" href="#">案件管理</a>
+    <a class="nav__item" href="#">顧客管理</a>
+    <div class="nav__group">レポート・分析</div>
+    <a class="nav__item" href="#">予実・粗利レポート</a>
+    <div class="nav__group">マスタ管理</div>
+    <a class="nav__item" href="#">メンバー管理</a>
+    <a class="nav__item" href="#">スキル管理</a>
+    <a class="nav__item" href="#">部署・組織管理</a>
+    <div class="nav__group">メンテナンス</div>
+    <a class="nav__item" href="#">業務フロー・ワークフロー</a>
+  </aside>
+
+  <div>
+    <header class="header">
+      <div class="breadcrumb">VNEXT リソース管理システム &gt; <b>リソース稼働・経営サマリー</b></div>
+      <div class="user"><span>🔔</span><div class="user__avatar">管</div><div>管理者 太郎<br><small>ADMIN</small></div></div>
+    </header>
+
+    <main class="main">
+      <div class="row">
+        <h1 class="page-title">リソース稼働・経営サマリーダッシュボード</h1>
+        <span class="breadcrumb">2026年12月24日（対象: 2026-12-01 〜 2026-12-31）</span>
+      </div>
+
+      <div class="row">
+        <div class="row" style="justify-content:flex-start">
+          <label class="field">対象期間<select class="select"><option>今月</option><option>来月</option><option>向こう3ヶ月</option></select></label>
+          <label class="field">部署<select class="select"><option>全部署</option></select></label>
+          <label class="field">雇用区分<select class="select"><option>全員</option><option>正社員のみ</option><option>BPのみ</option></select></label>
+          <label class="field">プロジェクト<select class="select"><option>全プロジェクト</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn">アサイン申請を承認する</button>
+          <button class="btn">空きリソースを検索する</button>
+          <button class="btn btn--primary">粗利レポートを出力する</button>
+        </div>
+      </div>
+
+      <section class="kpis">
+        <div class="card">
+          <div class="kpi__label">全社稼働率（今月）</div>
+          <span class="kpi__value">87.4</span><span class="kpi__unit">%</span><span class="kpi__trend text-success">+2.1%</span>
+          <div class="kpi__meta"><span>目標 85%</span><span>達成率 103%</span></div>
+          <div class="bar"><div class="bar__fill" style="width:100%;background:var(--color-success)"></div></div>
+        </div>
+        <div class="card">
+          <div class="kpi__label">過稼働メンバー数（120%超）</div>
+          <span class="kpi__value text-danger">7</span><span class="kpi__unit">名</span><span class="kpi__trend text-danger">+3名</span>
+          <div class="kpi__meta"><span>目標 0名</span><span class="text-danger">達成率 0%</span></div>
+          <div class="bar"><div class="bar__fill" style="width:0%;background:var(--color-danger)"></div></div>
+        </div>
+        <div class="card">
+          <div class="kpi__label">未アサイン（空き）工数</div>
+          <span class="kpi__value">23.5</span><span class="kpi__unit">人日</span><span class="kpi__trend text-warning">-4.5人日</span>
+          <div class="kpi__meta"><span>目標 30人日以上</span><span class="text-danger">達成率 78%</span></div>
+          <div class="bar"><div class="bar__fill" style="width:78%;background:var(--color-warning)"></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__title">アラート</div>
+        <p><span class="badge badge--danger">過稼働</span> 田中 誠一（第1開発部）稼働率145%：三菱UFJ基幹刷新PJと日本航空API連携PJが重複</p>
+        <p><span class="badge badge--warning">承認待ち</span> 未承認アサイン申請が5件滞留（最古：2026年12月16日申請）</p>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

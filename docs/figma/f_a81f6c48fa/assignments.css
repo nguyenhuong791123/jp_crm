@@ -1,0 +1,17 @@
+/* Figma export: VNEXT Resource / アサイン管理 (Frame: List) — 共通の tokens.css を前提 */
+.toolbar { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; }
+.search { flex: 1; min-width: 260px; }
+.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
+.tab { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); color: var(--color-text-secondary); border-bottom: 2px solid transparent; }
+.tab--active { color: var(--color-text-primary); border-bottom-color: var(--color-primary); font-weight: 700; }
+.tab__count { margin-left: var(--space-1); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.table th { text-align: left; font-weight: 500; font-size: var(--font-size-xs); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border); background: var(--color-surface-2); }
+.table td { padding: 10px var(--space-3); border-bottom: 1px solid var(--color-border); }
+.table tr:hover td { background: var(--color-surface-2); }
+.alloc { display: flex; align-items: center; gap: var(--space-2); }
+.alloc__bar { width: 80px; height: 6px; border-radius: 999px; background: var(--color-surface-2); overflow: hidden; }
+.alloc__fill { height: 100%; }
+.sim { border: 1px dashed var(--color-warning); color: var(--color-warning); border-radius: var(--radius-badge); padding: 0 6px; font-size: var(--font-size-xs); }
+.actions { display: flex; gap: var(--space-1); justify-content: flex-end; }
+.pager { display: flex; justify-content: space-between; align-items: center; font-size: var(--font-size-xs); color: var(--color-text-secondary); padding-top: var(--space-3); }

@@ -1,0 +1,44 @@
+/* Figma export: VNEXT Resource / Design Tokens (Page: Foundations)
+   Theme: 日本向け親和型ダーク (Dark) */
+:root {
+  /* Color / Brand */
+  --color-primary: #3B82F6;
+  --color-primary-hover: #2563EB;
+  --color-secondary: #0EA5E9;
+  /* Color / Surface */
+  --color-background: #141C2B;
+  --color-surface: #1D2A3E;
+  --color-surface-2: #23324A;
+  --color-border: #2D3F57;
+  /* Color / Text */
+  --color-text-primary: #E8EDF5;
+  --color-text-secondary: #8FA3BF;
+  /* Color / Status */
+  --color-success: #34D399;
+  --color-warning: #FBBF24;
+  --color-danger: #F87171;
+  --color-neutral: #64748B;
+
+  /* Typography */
+  --font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 15px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --font-size-kpi: 30px;
+  --line-height: 1.7;
+
+  /* Radius / Shadow / Spacing */
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --radius-badge: 4px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.18);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --sidebar-width: 240px;
+  --header-height: 56px;
+}
