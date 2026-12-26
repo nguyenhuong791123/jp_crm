@@ -104,3 +104,6 @@ mb/ios/
 # Laravel storage uploads
 be/storage/app/public/
 be/storage/app/uploads/
+
+# --- AI-Build: Git に含めないファイル (機密情報・依存関係・ビルド成果物・ログ・キャッシュ) ---
+data/sftp/
