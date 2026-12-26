@@ -13,7 +13,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 COPY composer.json ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist \
+    --ignore-platform-reqs \
+    --no-interaction
 
 COPY . .
 RUN composer dump-autoload --optimize
