@@ -13,20 +13,6 @@ services:
       timeout: 5s
       retries: 5
 
-  minio:
-    image: quay.io/minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   mailpit:
     image: axllent/mailpit:latest
     environment:
@@ -60,17 +46,10 @@ services:
       MAIL_ENCRYPTION: ""
       MAIL_FROM_ADDRESS: "noreply@jprep.co.jp"
       MAIL_FROM_NAME: "J PREP 新CRMシステム"
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-      MINIO_BUCKET: ${MINIO_BUCKET:-jprep-files}
-      MINIO_REGION: us-east-1
       JWT_SECRET: ${JWT_SECRET:-jwt-secret-key-for-jprep-crm-demo-2026}
       SETTING_ENCRYPT_KEY: ${SETTING_ENCRYPT_KEY:-encrypt-key-32chars-for-settings}
     depends_on:
       db:
-        condition: service_healthy
-      minio:
         condition: service_healthy
     ports:
       - "${BE_PORT:-8000}:8000"
@@ -103,4 +82,3 @@ services:
 
 volumes:
   db_data:
-  minio_data:
