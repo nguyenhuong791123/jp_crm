@@ -43,6 +43,6 @@ RUN chmod +x /start.sh \
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=10s --retries=10 --start-period=60s \
-    CMD curl -f http://localhost:8000/health/ready || exit 1
+    CMD curl -f http://localhost:8000/api/health/ready || exit 1
 
 CMD ["/start.sh"]
