@@ -5,41 +5,6 @@
       <router-link to="/guardians/new" class="btn btn-primary">＋ 保護者を新規登録</router-link>
     </div>
 
-    <!-- フィルタ -->
-    <div class="crm-card mb-3">
-      <div class="row g-2">
-        <div class="col-md-3">
-          <input v-model="filters.search" class="form-control" placeholder="氏名・電話・メールで検索" @input="debouncedLoad" />
-        </div>
-        <div class="col-md-2">
-          <select v-model="filters.consent_status" class="form-select" @change="load">
-            <option value="">すべての同意状態</option>
-            <option value="registered">登録済（同意未取得）</option>
-            <option value="consented">同意済</option>
-            <option value="consent_revoked">同意撤回</option>
-            <option value="deletion_requested">削除依頼中</option>
-          </select>
-        </div>
-        <div class="col-md-2">
-          <select v-model="filters.school" class="form-select" @change="load">
-            <option value="">すべての校舎</option>
-            <option value="渋谷校">渋谷校</option>
-            <option value="自由が丘校">自由が丘校</option>
-            <option value="吉祥寺校">吉祥寺校</option>
-            <option value="二子玉川校">二子玉川校</option>
-            <option value="目黒校">目黒校</option>
-          </select>
-        </div>
-        <div class="col-md-3 d-flex gap-2">
-          FILE: fe/src/views/guardians/GuardianListView.vue
-```vue
-<template>
-  <div>
-    <div class="d-flex align-items-center justify-content-between mb-3">
-      <h1 class="page-title">保護者管理</h1>
-      <router-link to="/guardians/new" class="btn btn-primary">＋ 保護者を新規登録</router-link>
-    </div>
-
     <div class="crm-card mb-3">
       <div class="row g-2">
         <div class="col-md-3">
@@ -191,4 +156,3 @@ const pageNumbers = computed(() => {
 
 onMounted(load)
 </script>
-```
