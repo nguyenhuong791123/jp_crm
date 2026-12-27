@@ -1,0 +1,106 @@
+# 環境変数・秘密情報
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.tfvars
+!*.tfvars.example
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# 依存関係
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# ビルド成果物
+dist/
+build/
+out/
+target/
+.next/
+.nuxt/
+.output/
+*.tsbuildinfo
+
+# テスト・カバレッジ
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+.pytest_cache/
+*.coverage
+.phpunit.result.cache
+
+# ログ・キャッシュ
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+storage/logs/
+storage/framework/cache/
+storage/framework/sessions/
+storage/framework/views/
+bootstrap/cache/*.php
+.cache/
+.vite/
+.turbo/
+.parcel-cache/
+.eslintcache
+.mypy_cache/
+.ruff_cache/
+
+# 一時ファイル
+tmp/
+temp/
+*.tmp
+*.swp
+
+# データベース・ストレージ
+db/data/
+data/mysql/
+data/postgres/
+data/redis/
+data/minio/
+data/sftp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Laravel固有
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
+storage/app/public/*
+!storage/app/public/.gitignore
+storage/framework/cache/data/*
+!storage/framework/cache/data/.gitignore
+storage/framework/sessions/*
+!storage/framework/sessions/.gitignore
+storage/framework/views/*
+!storage/framework/views/.gitignore
+storage/logs/*
+!storage/logs/.gitignore
+
+# PHP
+*.phpunit.result.cache
+
+# Node.js / Vite
+.vite/
+vite.config.ts.timestamp-*
