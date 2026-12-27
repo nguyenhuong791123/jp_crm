@@ -1,39 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
-class SkeletonCard extends StatelessWidget {
+class SkeletonLoader extends StatelessWidget {
   final double height;
-  const SkeletonCard({super.key, this.height = 80});
+  final double? width;
+  final double borderRadius;
+
+  const SkeletonLoader({
+    super.key,
+    this.height = 16,
+    this.width,
+    this.borderRadius = 8,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Shimmer.fromColors(
-      baseColor: isDark ? const Color(0xFF253A58) : const Color(0xFFE0E8F0),
-      highlightColor: isDark ? const Color(0xFF2D4A6A) : const Color(0xFFF4F7FC),
+      baseColor: Colors.grey.shade300,
+      highlightColor: Colors.grey.shade100,
       child: Container(
         height: height,
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        width: width,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),
     );
   }
 }
 
-class SkeletonList extends StatelessWidget {
-  final int count;
-  final double itemHeight;
-  const SkeletonList({super.key, this.count = 5, this.itemHeight = 80});
+class SkeletonListItem extends StatelessWidget {
+  const SkeletonListItem({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: List.generate(
-        count,
-        (_) => SkeletonCard(height: itemHeight),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const SkeletonLoader(height: 40, width: 40, borderRadius: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SkeletonLoader(height: 14),
+                    const SizedBox(height: 6),
+                    SkeletonLoader(height: 12, width: MediaQuery.of(context).size.width * 0.4),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

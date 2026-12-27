@@ -58,7 +58,7 @@ return new class extends Migration
             $table->string('billing_guardian')->nullable();
             $table->string('payment_method')->nullable();
             $table->string('discount')->nullable();
-            $table->jsonb('special_note_tags')->nullable();
+            $table->json('special_note_tags')->nullable();
             $table->text('special_note_detail')->nullable();
             $table->text('internal_memo')->nullable();
             $table->date('consent_date')->nullable();
@@ -244,7 +244,7 @@ return new class extends Migration
             $table->string('status')->default('active');
             $table->string('cancellation_reason')->nullable();
             $table->string('original_lesson_id')->nullable();
-            $table->jsonb('transfer_students')->nullable();
+            $table->json('transfer_students')->nullable();
             $table->boolean('notify_on_create')->default(false);
             $table->boolean('notify_reminder')->default(true);
             $table->text('notification_message')->nullable();
@@ -323,7 +323,7 @@ return new class extends Migration
             $table->integer('discount_amount')->default(0);
             $table->string('discount_reason')->nullable();
             $table->integer('total_amount')->default(0);
-            $table->jsonb('line_items')->nullable();
+            $table->json('line_items')->nullable();
             $table->string('payment_method');
             $table->string('bank_name')->nullable();
             $table->string('bank_branch')->nullable();
@@ -426,14 +426,14 @@ return new class extends Migration
             $table->string('address');
             $table->string('emergency_contact_name');
             $table->string('emergency_contact_phone');
-            $table->jsonb('assigned_schools')->nullable();
+            $table->json('assigned_schools')->nullable();
             $table->string('primary_school')->nullable();
-            $table->jsonb('subjects')->nullable();
-            $table->jsonb('target_grades')->nullable();
+            $table->json('subjects')->nullable();
+            $table->json('target_grades')->nullable();
             $table->text('specialties')->nullable();
             $table->string('other_languages')->nullable();
             $table->string('status')->default('稼働中');
-            $table->jsonb('available_days')->nullable();
+            $table->json('available_days')->nullable();
             $table->string('available_time_start')->nullable();
             $table->string('available_time_end')->nullable();
             $table->string('shift_status_current')->nullable();
@@ -455,7 +455,7 @@ return new class extends Migration
             $table->string('school_name')->unique();
             $table->string('school_name_kana');
             $table->string('status')->default('開校中');
-            $table->jsonb('program_types')->nullable();
+            $table->json('program_types')->nullable();
             $table->date('open_date');
             $table->date('close_date')->nullable();
             $table->string('postal_code');
@@ -472,10 +472,10 @@ return new class extends Migration
             $table->boolean('barrier_free')->default(false);
             $table->string('bicycle_parking')->nullable();
             $table->string('car_parking')->nullable();
-            $table->jsonb('common_facilities')->nullable();
+            $table->json('common_facilities')->nullable();
             $table->integer('room_count')->default(1);
             $table->integer('total_capacity')->default(0);
-            $table->jsonb('open_days')->nullable();
+            $table->json('open_days')->nullable();
             $table->string('open_time_weekday')->nullable();
             $table->string('close_time_weekday')->nullable();
             $table->string('open_time_saturday')->nullable();

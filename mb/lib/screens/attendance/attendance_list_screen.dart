@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
-import '../../core/formatters.dart';
 import '../../widgets/skeleton_loader.dart';
-import '../../widgets/error_state.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/error_state.dart';
 
 class AttendanceListScreen extends StatefulWidget {
   const AttendanceListScreen({super.key});
@@ -14,289 +13,103 @@ class AttendanceListScreen extends StatefulWidget {
 }
 
 class _AttendanceListScreenState extends State<AttendanceListScreen> {
-  final _searchController = TextEditingController();
-  List<dynamic> _records = [];
-  bool _isLoading = true;
-  String? _error;
-  String _statusFilter = '';
-  bool _alertOnly = false;
+  List<Map<String, dynamic>> _items = [];
+  int _total = 0;
+  int _page = 1;
+  bool _loading = true;
+  String _error = '';
+
+  static const Map<String, String> _tone = {
+    'attended': 'success', 'absent': 'danger', 'late': 'warning',
+    'transfer_attended': 'primary', 'online_attended': 'primary',
+    'official_absence': 'neutral', 'transfer_pending': 'warning',
+  };
+  static const Map<String, String> _label = {
+    'attended': '出席', 'absent': '欠席', 'late': '遅刻',
+    'transfer_attended': '振替出席', 'online_attended': 'オンライン',
+    'official_absence': '公欠', 'transfer_pending': '振替待ち',
+  };
 
   @override
-  void initState() {
-    super.initState();
-    _fetch();
-  }
+  void initState() { super.initState(); _load(); }
 
-  Future<void> _fetch() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-    final params = <String, dynamic>{
-      'per_page': 30,
-      'lesson_from': DateTime.now().toIso8601String().substring(0, 10),
-      'lesson_to': DateTime.now().toIso8601String().substring(0, 10),
-      if (_searchController.text.isNotEmpty) 'search': _searchController.text,
-      if (_statusFilter.isNotEmpty) 'status': _statusFilter,
-      if (_alertOnly) 'alert_only': '1',
-    };
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = ''; });
     try {
-      final result = await ApiClient.get('/attendances', params);
-      if (result['status'] == 'success') {
-        final data = result['data'];
-        setState(() {
-          _records = (data is List ? data : (data?['data'] as List?) ?? []) as List;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _error = '出欠一覧を取得できませんでした。再試行する';
-          _isLoading = false;
-        });
-      }
-    } catch (_) {
-      setState(() {
-        _error = '出欠一覧を取得できませんでした。再試行する';
-        _isLoading = false;
+      final res = await ApiClient.get('/attendances', {'per_page': 20, 'page': _page});
+      if (mounted) setState(() {
+        _items = (res['data'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        _total = (res['meta']?['total'] as int?) ?? 0;
+        _loading = false;
       });
+    } catch (_) {
+      if (mounted) setState(() { _error = 'データを取得できませんでした'; _loading = false; });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text('出欠管理（${Fmt.date(DateTime.now().toIso8601String())}）'),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/attendances/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('出欠を記録する'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                hintText: '生徒氏名・レッスン名で検索',
-                prefixIcon: Icon(Icons.search),
-              ),
-              onChanged: (_) => _fetch(),
-            ),
+        title: const Text('出欠管理'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () => context.go('/attendances/new'),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _ChipFilter(
-                    label: 'すべて',
-                    isSelected: _statusFilter.isEmpty,
-                    onTap: () {
-                      setState(() => _statusFilter = '');
-                      _fetch();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _ChipFilter(
-                    label: '未記録',
-                    isSelected: _statusFilter == 'pending',
-                    onTap: () {
-                      setState(() => _statusFilter = 'pending');
-                      _fetch();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _ChipFilter(
-                    label: '出席',
-                    isSelected: _statusFilter == 'attended',
-                    onTap: () {
-                      setState(() => _statusFilter = 'attended');
-                      _fetch();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _ChipFilter(
-                    label: '欠席',
-                    isSelected: _statusFilter == 'absent',
-                    onTap: () {
-                      setState(() => _statusFilter = 'absent');
-                      _fetch();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _ChipFilter(
-                    label: '連続欠席アラート',
-                    isSelected: _alertOnly,
-                    onTap: () {
-                      setState(() => _alertOnly = !_alertOnly);
-                      _fetch();
-                    },
-                    isDanger: true,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (_isLoading)
-            const Expanded(child: SkeletonList(count: 5))
-          else if (_error != null)
-            Expanded(
-              child: ErrorState(
-                message: _error!,
-                onRetry: _fetch,
-              ),
-            )
-          else if (_records.isEmpty)
-            const Expanded(
-              child: EmptyState(
-                message: '本日の出欠記録はすべて完了しています',
-                icon: Icons.check_circle_outline,
-              ),
-            )
-          else
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _fetch,
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 80),
-                  itemCount: _records.length,
-                  itemBuilder: (context, index) {
-                    final record = _records[index] as Map<String, dynamic>;
-                    return _AttendanceCard(record: record);
-                  },
-                ),
-              ),
-            ),
         ],
       ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-}
-
-class _ChipFilter extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final bool isDanger;
-
-  const _ChipFilter({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    this.isDanger = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final appColors = theme.extension<AppColors>();
-    final activeColor = isDanger ? (appColors?.danger ?? Colors.red) : theme.colorScheme.primary;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.12) : theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? activeColor : theme.colorScheme.outline,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            color: isSelected ? activeColor : theme.colorScheme.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AttendanceCard extends StatelessWidget {
-  final Map<String, dynamic> record;
-  const _AttendanceCard({required this.record});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final studentName = record['student_name'] as String? ?? '';
-    final lessonName = record['lesson_name'] as String? ?? '';
-    final status = record['status'] as String? ?? '';
-    final alertFlag = record['alert_flag'] as bool? ?? false;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  studentName.isNotEmpty ? studentName.substring(0, 1) : '？',
-                  style: TextStyle(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(studentName, style: theme.textTheme.titleSmall),
+      body: _loading
+          ? ListView.builder(itemCount: 8, itemBuilder: (_, __) => const SkeletonListItem())
+          : _error.isNotEmpty
+              ? ErrorState(message: _error, onRetry: _load)
+              : _items.isEmpty
+                  ? const EmptyState(message: '出欠記録がありません', icon: Icons.check_circle_outline)
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.separated(
+                        itemCount: _items.length + 1,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, i) {
+                          if (i == _items.length) {
+                            final lastPage = (_total / 20).ceil();
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                IconButton(icon: const Icon(Icons.chevron_left),
+                                  onPressed: _page > 1 ? () { setState(() => _page--); _load(); } : null),
+                                Text('$_page / $lastPage'),
+                                IconButton(icon: const Icon(Icons.chevron_right),
+                                  onPressed: _page * 20 < _total ? () { setState(() => _page++); _load(); } : null),
+                              ]),
+                            );
+                          }
+                          final a = _items[i];
+                          final status = a['status'] as String? ?? '';
+                          final alertFlag = a['alert_flag'] == true;
+                          return ListTile(
+                            tileColor: alertFlag ? Colors.red.shade50 : null,
+                            leading: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Text(
+                                (a['lesson_date'] as String? ?? '').length >= 10
+                                    ? (a['lesson_date'] as String).substring(5)
+                                    : a['lesson_date'] as String? ?? '',
+                                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                              ),
+                            ]),
+                            title: Text(a['student_name'] as String? ?? a['student_id'] as String? ?? '',
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text('${a['program'] ?? ''} · ${a['school'] ?? ''}',
+                                style: const TextStyle(fontSize: 12)),
+                            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                              if (alertFlag) const Icon(Icons.warning_amber, color: Colors.red, size: 18),
+                              const SizedBox(width: 4),
+                              StatusBadge.fromTone(_label[status] ?? status, _tone[status] ?? 'neutral'),
+                            ]),
+                          );
+                        },
                       ),
-                      if (alertFlag)
-                        StatusBadge(label: '連続欠席', tone: 'danger'),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    lessonName,
-                    style: theme.textTheme.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            StatusBadge(
-              label: status.isEmpty ? '未記録' : statusLabel(status),
-              tone: status.isEmpty ? 'neutral' : statusTone(status),
-            ),
-          ],
-        ),
-      ),
+                    ),
     );
   }
 }

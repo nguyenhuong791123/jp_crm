@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             BusinessFlowSeeder::class,
             ServerSettingSeeder::class,
             ClassroomSeeder::class,
+            DemoDataSeeder::class,
         ]);
     }
 }

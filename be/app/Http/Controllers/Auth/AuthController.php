@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Tymon\JWTAuth\Facades\JWTAuth;
+use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
 class AuthController extends Controller
 {
@@ -82,7 +82,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $email)->first();
         if (!$user) {
-            return ApiResponse::error('デモアカウントが見つかりません', 404);
+            return ApiResponse::error('デモアカウントが見つかりません。シードが完了していることを確認してください。', 404);
         }
 
         $token = JWTAuth::fromUser($user);

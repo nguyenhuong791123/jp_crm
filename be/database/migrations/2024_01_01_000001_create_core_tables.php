@@ -31,16 +31,16 @@ return new class extends Migration
             $table->string('action');
             $table->string('target_table');
             $table->string('target_id')->nullable();
-            $table->jsonb('before_data')->nullable();
-            $table->jsonb('after_data')->nullable();
+            $table->json('before_data')->nullable();
+            $table->json('after_data')->nullable();
             $table->timestamp('created_at');
         });
 
         Schema::create('mail_logs', function (Blueprint $table) {
             $table->id();
             $table->string('from_address');
-            $table->jsonb('to_addresses');
-            $table->jsonb('cc_addresses')->nullable();
+            $table->json('to_addresses');
+            $table->json('cc_addresses')->nullable();
             $table->string('subject');
             $table->text('body');
             $table->string('status')->default('sent');
@@ -103,7 +103,7 @@ return new class extends Migration
             $table->string('to_state');
             $table->string('action');
             $table->string('actor_role')->nullable();
-            $table->text('condition')->nullable();
+            $table->text('condition_rule')->nullable();
             $table->timestamps();
             $table->foreign('workflow_id')->references('id')->on('workflows')->onDelete('cascade');
         });
@@ -113,8 +113,8 @@ return new class extends Migration
             $table->string('code')->unique();
             $table->string('name');
             $table->text('description')->nullable();
-            $table->jsonb('lanes')->nullable();
-            $table->jsonb('steps')->nullable();
+            $table->json('lanes')->nullable();
+            $table->json('steps')->nullable();
             $table->boolean('is_active')->default(true);
             $table->integer('state_version')->default(1);
             $table->timestamps();
@@ -132,7 +132,7 @@ return new class extends Migration
             $table->string('from_address')->nullable();
             $table->string('from_name')->nullable();
             $table->string('base_path')->nullable();
-            $table->jsonb('options')->nullable();
+            $table->json('options')->nullable();
             $table->boolean('is_default')->default(false);
             $table->boolean('is_active')->default(true);
             $table->integer('state_version')->default(1);

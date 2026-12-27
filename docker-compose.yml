@@ -1,17 +1,20 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: mysql:8.0
     environment:
-      POSTGRES_DB: ${DB_NAME:-jprep_crm}
-      POSTGRES_USER: ${DB_USER:-jprep}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-jprep_pass}
+      MYSQL_DATABASE: ${DB_DATABASE:-jprep_crm}
+      MYSQL_USER: ${DB_USERNAME:-jprep}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-jprep_pass}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-jprep_root_pass}
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-jprep} -d ${DB_NAME:-jprep_crm}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USERNAME:-jprep}", "-p${DB_PASSWORD:-jprep_pass}"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 30s
 
   mailpit:
     image: axllent/mailpit:latest
@@ -29,11 +32,11 @@ services:
       APP_DEBUG: ${APP_DEBUG:-true}
       APP_URL: ${APP_URL:-http://localhost}
       APP_KEY: ${APP_KEY:-base64:dGhpcy1pcy1hLTMyLWNoYXJhY3Rlci1rZXkxMjM=}
-      DB_CONNECTION: pgsql
+      DB_CONNECTION: mysql
       DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: ${DB_NAME:-jprep_crm}
-      DB_USERNAME: ${DB_USER:-jprep}
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-jprep_crm}
+      DB_USERNAME: ${DB_USERNAME:-jprep}
       DB_PASSWORD: ${DB_PASSWORD:-jprep_pass}
       CACHE_DRIVER: file
       SESSION_DRIVER: file
@@ -46,8 +49,8 @@ services:
       MAIL_ENCRYPTION: ""
       MAIL_FROM_ADDRESS: "noreply@jprep.co.jp"
       MAIL_FROM_NAME: "J PREP 新CRMシステム"
-      JWT_SECRET: ${JWT_SECRET:-jwt-secret-key-for-jprep-crm-demo-2026}
-      SETTING_ENCRYPT_KEY: ${SETTING_ENCRYPT_KEY:-encrypt-key-32chars-for-settings}
+      JWT_ALGO: RS256
+      SETTING_ENCRYPT_KEY: ${SETTING_ENCRYPT_KEY:-encrypt-key-32chars-for-settings1}
     depends_on:
       db:
         condition: service_healthy
@@ -58,7 +61,7 @@ services:
       interval: 15s
       timeout: 10s
       retries: 10
-      start_period: 60s
+      start_period: 90s
 
   fe:
     build:

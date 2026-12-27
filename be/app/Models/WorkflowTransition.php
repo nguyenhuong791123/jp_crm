@@ -14,6 +14,6 @@ class WorkflowTransition extends Model
         'to_state',
         'action',
         'actor_role',
-        'condition',
+        'condition_rule',
     ];
 }

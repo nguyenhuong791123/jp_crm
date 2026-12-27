@@ -1,12 +1,13 @@
 FROM php:8.3-fpm-alpine AS builder
 
 RUN apk add --no-cache \
-    postgresql-dev \
+    mysql-dev \
     libzip-dev \
     unzip \
     curl \
     git \
-    && docker-php-ext-install pdo pdo_pgsql zip bcmath pcntl
+    openssl \
+    && docker-php-ext-install pdo pdo_mysql zip bcmath pcntl
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -14,7 +15,6 @@ WORKDIR /var/www/html
 
 COPY composer.json ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist \
-    --ignore-platform-req='ext-*' \
     --no-interaction
 
 COPY . .
@@ -23,11 +23,12 @@ RUN composer dump-autoload --optimize
 FROM php:8.3-fpm-alpine
 
 RUN apk add --no-cache \
-    postgresql-dev \
+    mysql-dev \
     libzip-dev \
     nginx \
     curl \
-    && docker-php-ext-install pdo pdo_pgsql zip bcmath pcntl
+    openssl \
+    && docker-php-ext-install pdo pdo_mysql zip bcmath pcntl
 
 WORKDIR /var/www/html
 
@@ -42,7 +43,7 @@ RUN chmod +x /start.sh \
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=15s --timeout=10s --retries=10 --start-period=60s \
+HEALTHCHECK --interval=15s --timeout=10s --retries=10 --start-period=90s \
     CMD curl -f http://localhost:8000/api/health/ready || exit 1
 
 CMD ["/start.sh"]
