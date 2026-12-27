@@ -16,6 +16,7 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('X-XSS-Protection', '1; mode=block');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
         $response->headers->remove('X-Powered-By');
         $response->headers->remove('Server');
 
@@ -23,6 +24,13 @@ class SecurityHeaders
         if ($request->is('api/*')) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate');
             $response->headers->set('Pragma', 'no-cache');
+        }
+
+        // HTTPS 接続時のみ HSTS を付与（http://localhost では付与しない）
+        $isHttps = $request->header('X-Forwarded-Proto') === 'https'
+            || $request->getScheme() === 'https';
+        if ($isHttps) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
         return $response;

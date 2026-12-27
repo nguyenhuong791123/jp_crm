@@ -6,58 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    // Google IDトークンでログイン
+    // Google IDトークンでログイン（デモ環境では無効）
     public function googleLogin(Request $request)
     {
-        $request->validate([
-            'id_token' => 'required|string',
-        ]);
-
-        $ip = $request->ip();
-        $key = 'login_' . $ip;
-
-        if (RateLimiter::tooManyAttempts($key, 20)) {
-            return response()->json([
-                'status' => 'error',
-                'error' => ['code' => 'RATE_LIMITED', 'message' => 'ログイン試行回数の上限を超えました。しばらく待ってください'],
-            ], 429);
-        }
-
-        $user = auth('api')->user();
-
-        if (!$user) {
-            RateLimiter::hit($key, 900);
-            return response()->json([
-                'status' => 'error',
-                'error' => ['code' => 'AUTH_FAILED', 'message' => '認証に失敗しました'],
-            ], 401);
-        }
-
-        RateLimiter::clear($key);
-
-        $user->update(['last_login_at' => now()]);
-
-        AuditLog::create([
-            'user_id' => $user->id,
-            'user_name' => $user->full_name,
-            'action' => 'LOGIN',
-            'target_type' => 'User',
-            'target_id' => $user->id,
-            'target_label' => $user->full_name,
-            'ip_address' => $request->ip(),
-            'user_agent' => substr($request->userAgent() ?? '', 0, 500),
-            'created_at' => now(),
-        ]);
-
         return response()->json([
-            'status' => 'ok',
-            'data' => $this->formatUser($user),
-        ]);
+            'status' => 'error',
+            'error' => ['code' => 'NOT_IMPLEMENTED', 'message' => 'Google認証はデモ環境では無効です。デモログインを使用してください'],
+        ], 501);
     }
 
     // デモログイン
@@ -67,33 +28,41 @@ class AuthController extends Controller
             'role' => 'required|string|in:system_admin,head_admin,branch_admin,staff',
         ]);
 
-        $roleMap = [
-            'system_admin' => 'システム管理者',
-            'head_admin' => '本部管理者',
-            'branch_admin' => '校舎管理者',
-            'staff' => '教室スタッフ',
-        ];
+        $ip = $request->ip();
+        $key = 'demo_login_' . $ip;
+
+        if (RateLimiter::tooManyAttempts($key, 20)) {
+            return response()->json([
+                'status' => 'error',
+                'error' => ['code' => 'RATE_LIMITED', 'message' => 'ログイン試行回数の上限を超えました。しばらく待ってください'],
+            ], 429);
+        }
 
         $user = User::where('role', $request->role)
             ->where('status', 'active')
             ->first();
 
         if (!$user) {
+            RateLimiter::hit($key, 900);
             return response()->json([
                 'status' => 'error',
                 'error' => ['code' => 'USER_NOT_FOUND', 'message' => 'デモユーザーが見つかりません'],
             ], 404);
         }
 
-        $user->update(['last_login_at' => now()]);
+        RateLimiter::clear($key);
 
-        // デモトークン発行
-        $token = 'demo_token_' . $user->id;
+        // ランダムなデモトークンを生成し、キャッシュに保存する（TTL: 8時間）
+        $rawToken = 'demo_token_' . Str::random(64);
+        $cacheKey = 'demo_token:' . hash('sha256', $rawToken);
+        Cache::put($cacheKey, $user->id, now()->addHours(8));
+
+        $user->update(['last_login_at' => now()]);
 
         return response()->json([
             'status' => 'ok',
             'data' => [
-                'token' => $token,
+                'token' => $rawToken,
                 'user' => $this->formatUser($user),
             ],
         ]);
@@ -101,17 +70,31 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        AuditLog::create([
-            'user_id' => auth('api')->id(),
-            'user_name' => auth('api')->user()->full_name ?? '',
-            'action' => 'LOGOUT',
-            'target_type' => 'User',
-            'target_id' => auth('api')->id(),
-            'target_label' => auth('api')->user()->full_name ?? '',
-            'ip_address' => $request->ip(),
-            'user_agent' => substr($request->userAgent() ?? '', 0, 500),
-            'created_at' => now(),
-        ]);
+        $user = auth('api')->user();
+
+        // サーバー側のトークンを無効化
+        $header = $request->header('Authorization', '');
+        if (str_starts_with($header, 'Bearer ')) {
+            $rawToken = substr($header, 7);
+            if (str_starts_with($rawToken, 'demo_token_')) {
+                $cacheKey = 'demo_token:' . hash('sha256', $rawToken);
+                Cache::forget($cacheKey);
+            }
+        }
+
+        if ($user) {
+            AuditLog::create([
+                'user_id' => $user->id,
+                'user_name' => $user->full_name ?? '',
+                'action' => 'LOGOUT',
+                'target_type' => 'User',
+                'target_id' => $user->id,
+                'target_label' => $user->full_name ?? '',
+                'ip_address' => $request->ip(),
+                'user_agent' => substr($request->userAgent() ?? '', 0, 500),
+                'created_at' => now(),
+            ]);
+        }
 
         return response()->json(['status' => 'ok']);
     }

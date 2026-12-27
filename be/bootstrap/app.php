@@ -47,12 +47,11 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $exceptions->render(function (\Throwable $e, Request $request) {
             if ($request->is('api/*')) {
-                $debug = config('app.debug');
                 return response()->json([
                     'status' => 'error',
                     'error' => [
                         'code' => 'INTERNAL_ERROR',
-                        'message' => $debug ? $e->getMessage() : 'サーバーエラーが発生しました',
+                        'message' => 'サーバーエラーが発生しました',
                     ],
                 ], 500);
             }

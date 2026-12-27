@@ -48,7 +48,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'data' => $users->items(),
+            'data' => $users->map(fn($u) => $this->formatUser($u))->values(),
             'meta' => [
                 'total' => $users->total(),
                 'per_page' => $users->perPage(),
@@ -93,7 +93,7 @@ class UserController extends Controller
             ], 409);
         }
 
-        // ロール昇格チェック
+        // ロール昇格チェック: 自分より上位ロールは付与不可
         $currentUserRole = auth('api')->user()->role;
         $roleHierarchy = ['staff' => 1, 'branch_admin' => 2, 'head_admin' => 3, 'system_admin' => 4];
         $currentLevel = $roleHierarchy[$currentUserRole] ?? 0;
@@ -136,11 +136,11 @@ class UserController extends Controller
             'state_version' => 1,
         ]);
 
-        $this->audit('INVITE', 'User', $user->id, $user->full_name, null, $user->toArray());
+        $this->audit('INVITE', 'User', $user->id, $user->full_name, null, $this->formatUser($user));
 
         return response()->json([
             'status' => 'ok',
-            'data' => $user,
+            'data' => $this->formatUser($user),
             'evidence' => ['user_id' => $user->id],
             'state_version' => $user->state_version,
         ], 201);
@@ -159,7 +159,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'data' => array_merge($user->toArray(), ['audit_logs' => $auditLogs]),
+            'data' => array_merge($this->formatUser($user), ['audit_logs' => $auditLogs]),
             'state_version' => $user->state_version,
         ]);
     }
@@ -188,7 +188,6 @@ class UserController extends Controller
             'branch_id' => 'sometimes|string',
             'job_title' => 'nullable|string|max:50',
             'department' => 'nullable|string|max:50',
-            'role' => 'sometimes|string|in:system_admin,head_admin,branch_admin,staff',
             'notify_email' => 'boolean',
             'notify_in_app' => 'boolean',
             'locale' => 'sometimes|in:ja,en',
@@ -196,16 +195,18 @@ class UserController extends Controller
             'admin_note' => 'nullable|string|max:500',
         ]);
 
-        $before = $user->toArray();
+        // role フィールドは update() で受け付けない（ロール変更は専用フローで行う）
+
+        $before = $this->formatUser($user);
         $validated['state_version'] = $user->state_version + 1;
         $user->update($validated);
 
-        $this->audit('UPDATE', 'User', $user->id, $user->full_name, $before, $user->toArray());
+        $this->audit('UPDATE', 'User', $user->id, $user->full_name, $before, $this->formatUser($user->fresh()));
 
         return response()->json([
             'status' => 'ok',
-            'data' => $user->fresh(),
-            'state_version' => $user->state_version,
+            'data' => $this->formatUser($user->fresh()),
+            'state_version' => $user->fresh()->state_version,
         ]);
     }
 
@@ -236,7 +237,7 @@ class UserController extends Controller
 
         $this->changeWorkflowStatus($user, 'suspended', 'アカウントを停止する', 'system_admin');
 
-        return response()->json(['status' => 'ok', 'data' => $user->fresh()]);
+        return response()->json(['status' => 'ok', 'data' => $this->formatUser($user->fresh())]);
     }
 
     public function activate(Request $request, int $id)
@@ -255,7 +256,7 @@ class UserController extends Controller
 
         $this->changeWorkflowStatus($user, 'active', 'アカウントを再有効化する', 'system_admin');
 
-        return response()->json(['status' => 'ok', 'data' => $user->fresh()]);
+        return response()->json(['status' => 'ok', 'data' => $this->formatUser($user->fresh())]);
     }
 
     public function destroy(Request $request, int $id)
@@ -307,14 +308,45 @@ class UserController extends Controller
         return response()->json(['status' => 'ok']);
     }
 
+    private function formatUser(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'user_code' => $user->user_code,
+            'last_name_kanji' => $user->last_name_kanji,
+            'first_name_kanji' => $user->first_name_kanji,
+            'last_name_kana' => $user->last_name_kana,
+            'first_name_kana' => $user->first_name_kana,
+            'full_name' => $user->full_name,
+            'full_name_kana' => $user->full_name_kana,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'branch_id' => $user->branch_id,
+            'job_title' => $user->job_title,
+            'department' => $user->department,
+            'status' => $user->status,
+            'mfa_enabled' => $user->mfa_enabled,
+            'notify_email' => $user->notify_email,
+            'notify_in_app' => $user->notify_in_app,
+            'locale' => $user->locale,
+            'timezone' => $user->timezone,
+            'admin_note' => $user->admin_note,
+            'avatar_url' => $user->avatar_url,
+            'invited_at' => $user->invited_at?->toIso8601String(),
+            'last_login_at' => $user->last_login_at?->toIso8601String(),
+            'state_version' => $user->state_version,
+        ];
+    }
+
     private function changeWorkflowStatus(User $user, string $newStatus, string $action, string $requiredRole): void
     {
-        $before = $user->toArray();
+        $before = $this->formatUser($user);
         $user->update([
             'status' => $newStatus,
             'state_version' => $user->state_version + 1,
         ]);
-        $this->audit('STATUS_CHANGE', 'User', $user->id, $user->full_name . ' → ' . $newStatus, $before, $user->toArray());
+        $this->audit('STATUS_CHANGE', 'User', $user->id, $user->full_name . ' → ' . $newStatus, $before, $this->formatUser($user->fresh()));
     }
 
     private function authorizeRoles(array $roles): void

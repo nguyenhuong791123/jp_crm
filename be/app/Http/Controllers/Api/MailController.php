@@ -46,7 +46,7 @@ class MailController extends Controller
         // メールアドレス検証
         foreach (array_merge($toAddresses, $ccAddresses) as $addr) {
             if (!filter_var($addr, FILTER_VALIDATE_EMAIL)) {
-                return response()->json(['status' => 'error', 'error' => ['message' => "無効なメールアドレス: {$addr}"]], 422);
+                return response()->json(['status' => 'error', 'error' => ['message' => '無効なメールアドレスが含まれています']], 422);
             }
         }
 
@@ -81,10 +81,10 @@ class MailController extends Controller
                 'subject' => $validated['subject'],
                 'body' => substr($validated['body'], 0, 5000),
                 'status' => 'failed',
-                'error' => $e->getMessage(),
+                'error' => 'メール送信に失敗しました',
                 'sent_by' => $user->id,
             ]);
-            return response()->json(['status' => 'error', 'error' => ['message' => 'メール送信に失敗しました: ' . $e->getMessage()]], 500);
+            return response()->json(['status' => 'error', 'error' => ['message' => 'メール送信に失敗しました']], 500);
         }
     }
 }

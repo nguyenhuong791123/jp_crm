@@ -32,7 +32,7 @@ services:
       APP_NAME: "J PREP CRM"
       APP_ENV: ${APP_ENV:-local}
       APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
-      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://localhost:8080}
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -52,7 +52,6 @@ services:
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@jprep.co.jp}
       MAIL_FROM_NAME: "J PREP CRM"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dummy-client-id.apps.googleusercontent.com}
-      JWT_SECRET: ${JWT_SECRET:-demo-jwt-secret-key-for-local-development-only}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-demo-encryption-key-32chars-local}
       FRONTEND_URL: http://localhost:${FE_PORT:-3000}
     ports:
