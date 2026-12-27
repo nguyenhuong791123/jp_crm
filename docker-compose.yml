@@ -74,8 +74,10 @@ services:
     build:
       context: ./fe
       dockerfile: Dockerfile
+    environment:
+      VITE_APP_TITLE: "J PREP 新CRMシステム"
     ports:
-      - "${FE_PORT:-3000}:80"
+      - "${FE_PORT:-3000}:5173"
     depends_on:
       be:
         condition: service_healthy

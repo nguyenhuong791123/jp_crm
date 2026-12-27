@@ -2,37 +2,38 @@
   <div>
     <div class="d-flex align-items-center justify-content-between mb-3">
       <h1 class="page-title">在籍生徒管理</h1>
-      <RouterLink to="/students/new" class="btn btn-primary">新規生徒登録</RouterLink>
+      <router-link to="/students/new" class="btn btn-primary">＋ 新規生徒登録</router-link>
     </div>
 
+    <!-- フィルタ -->
     <div class="crm-card mb-3">
       <div class="row g-2">
-        <div class="col-12 col-md-4">
-          <input v-model="params.search" class="form-control" placeholder="生徒番号・氏名・フリガナで検索" @input="debouncedLoad" />
+        <div class="col-md-3">
+          <input v-model="filters.search" class="form-control" placeholder="氏名・生徒番号で検索" @input="debouncedLoad" />
         </div>
-        <div class="col-6 col-md-2">
-          <select v-model="params.status" class="form-select" @change="load">
+        <div class="col-md-2">
+          <select v-model="filters.status" class="form-select" @change="load">
             <option value="">すべてのステータス</option>
             <option value="trial_applied">体験申込</option>
             <option value="trial_done">体験済</option>
             <option value="enrolled">入会</option>
             <option value="active">受講中</option>
-            <option value="graduated">卒業</option>
             <option value="suspended">休会</option>
+            <option value="graduated">卒業</option>
             <option value="withdrawn">退会</option>
           </select>
         </div>
-        <div class="col-6 col-md-2">
-          <select v-model="params.course" class="form-select" @change="load">
+        <div class="col-md-2">
+          <select v-model="filters.course" class="form-select" @change="load">
             <option value="">すべてのコース</option>
             <option value="英語塾 J PREP">英語塾 J PREP</option>
             <option value="J PREP Kids">J PREP Kids</option>
             <option value="J PREP A+">J PREP A+</option>
-            <option value="Sunnyside International Kindergarten">Sunnyside Kindergarten</option>
+            <option value="Sunnyside International Kindergarten">Sunnyside</option>
           </select>
         </div>
-        <div class="col-6 col-md-2">
-          <select v-model="params.school_branch" class="form-select" @change="load">
+        <div class="col-md-2">
+          <select v-model="filters.school_branch" class="form-select" @change="load">
             <option value="">すべての校舎</option>
             <option value="渋谷校">渋谷校</option>
             <option value="自由が丘校">自由が丘校</option>
@@ -41,185 +42,158 @@
             <option value="目黒校">目黒校</option>
           </select>
         </div>
-        <div class="col-6 col-md-2">
-          <div class="form-check form-switch d-flex align-items-center h-100">
-            <input v-model="params.suspended_only" class="form-check-input me-2" type="checkbox" id="suspendedOnly" @change="load" />
-            <label class="form-check-label" for="suspendedOnly" style="font-size:12px;">休会中のみ</label>
-          </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button class="btn btn-secondary" @click="resetFilters">リセット</button>
         </div>
       </div>
     </div>
 
-    <DataTable
-      :columns="columns"
-      :rows="rows"
-      :loading="loading"
-      :meta="meta"
-      :sort-by="params.sort_by"
-      :sort-dir="params.sort_dir"
-      :selectable="true"
-      :bulk-actions="bulkActions"
-      :row-actions="rowActions"
-      row-key="id"
-      @row-click="r => router.push(`/students/${(r as Record<string,unknown>).id}`)"
-      @sort="onSort"
-      @page-change="onPage"
-      @row-action="onRowAction"
-    >
-      <template #cell-name="{ row }">
-        {{ (row as Record<string,unknown>).last_name }} {{ (row as Record<string,unknown>).first_name }}
-      </template>
-      <template #cell-name_kana="{ row }">
-        {{ (row as Record<string,unknown>).last_name_kana }} {{ (row as Record<string,unknown>).first_name_kana }}
-      </template>
-      <template #cell-status="{ value }">
-        <StatusBadge :label="statusLabel(String(value))" :tone="statusTone(String(value))" />
-      </template>
-      <template #cell-course="{ value }">
-        <span class="badge" style="background:rgba(18,60,126,0.1);color:var(--color-primary);font-size:11px;">{{ value }}</span>
-      </template>
-      <template #cell-instructor="{ row }">
-        <div class="user-chip" v-if="(row as Record<string,unknown>).primary_instructor">
-          <div class="avatar">{{ String(((row as Record<string,unknown>).primary_instructor as Record<string,unknown>)?.last_name_kanji ?? '').charAt(0) }}</div>
-          <span>{{ ((row as Record<string,unknown>).primary_instructor as Record<string,unknown>)?.last_name_kanji }}</span>
-        </div>
-        <span v-else>-</span>
-      </template>
-    </DataTable>
+    <!-- テーブル -->
+    <div class="crm-card">
+      <div v-if="loading" class="loading-spinner"><div class="spinner"></div></div>
+      <div v-else-if="students.length === 0" class="empty-state">
+        <div class="empty-icon">🎓</div>
+        <div class="empty-title">生徒が見つかりません</div>
+        <div class="empty-desc">フィルタを変更するか、新規登録してください</div>
+      </div>
+      <table v-else class="crm-table">
+        <thead>
+          <tr>
+            <th @click="toggleSort('student_code')">生徒番号 {{ sortIcon('student_code') }}</th>
+            <th @click="toggleSort('last_name')">氏名 {{ sortIcon('last_name') }}</th>
+            <th>コース</th>
+            <th>校舎</th>
+            <th @click="toggleSort('status')">ステータス {{ sortIcon('status') }}</th>
+            <th @click="toggleSort('attendance_rate')">出席率 {{ sortIcon('attendance_rate') }}</th>
+            <th @click="toggleSort('enrollment_start_date')">入学日 {{ sortIcon('enrollment_start_date') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="s in students" :key="s.id" @click="$router.push(`/students/${s.id}`)">
+            <td><span class="code-badge">{{ s.student_code }}</span></td>
+            <td>
+              <div class="user-chip">
+                <div class="avatar">{{ s.last_name?.charAt(0) }}</div>
+                <div>
+                  <div>{{ s.last_name }} {{ s.first_name }}</div>
+                  <div style="font-size:11px;color:var(--color-text-secondary);">{{ s.last_name_kana }} {{ s.first_name_kana }}</div>
+                </div>
+              </div>
+            </td>
+            <td style="font-size:12px;">{{ s.course }}</td>
+            <td style="font-size:12px;">{{ s.school_branch }}</td>
+            <td><CellRenderer type="status" :value="s.status" /></td>
+            <td><CellRenderer type="progress" :value="s.attendance_rate ?? 0" /></td>
+            <td><CellRenderer type="date" :value="s.enrollment_start_date" /></td>
+            <td @click.stop>
+              <router-link :to="`/students/${s.id}`" class="btn btn-secondary btn-sm">詳細</router-link>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-    <ConfirmModal
-      :show="confirmModal.show"
-      :title="confirmModal.title"
-      :message="confirmModal.message"
-      :confirm-label="confirmModal.confirmLabel"
-      :confirm-variant="confirmModal.variant"
-      @confirm="confirmModal.onConfirm()"
-      @cancel="confirmModal.show = false"
-    />
+      <!-- ページネーション -->
+      <div v-if="meta.last_page > 1" class="crm-pagination">
+        <span>{{ meta.total }}件中 {{ (meta.current_page - 1) * meta.per_page + 1 }}〜{{ Math.min(meta.current_page * meta.per_page, meta.total) }}件</span>
+        <div class="pagination-controls">
+          <button :disabled="meta.current_page <= 1" @click="changePage(meta.current_page - 1)">‹</button>
+          <button
+            v-for="p in pageNumbers"
+            :key="p"
+            :class="{ active: p === meta.current_page }"
+            @click="changePage(p)"
+          >{{ p }}</button>
+          <button :disabled="meta.current_page >= meta.last_page" @click="changePage(meta.current_page + 1)">›</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import DataTable from '@/components/common/DataTable.vue'
-import StatusBadge from '@/components/common/StatusBadge.vue'
-import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import { ref, computed, onMounted } from 'vue'
 import { studentsApi } from '@/api/students'
 import { useToastStore } from '@/stores/toast'
+import CellRenderer from '@/components/common/CellRenderer.vue'
 
-const router = useRouter()
 const toast = useToastStore()
+const students = ref<any[]>([])
+const loading = ref(true)
+const meta = ref({ total: 0, per_page: 20, current_page: 1, last_page: 1 })
+const sortBy = ref('created_at')
+const sortDir = ref<'asc' | 'desc'>('desc')
 
-const rows = ref<Record<string, unknown>[]>([])
-const loading = ref(false)
-const meta = ref<{ total: number; per_page: number; current_page: number; last_page: number } | undefined>()
-
-const params = reactive({
-  search: '', status: '', course: '', school_branch: '',
-  suspended_only: false,
-  sort_by: 'created_at', sort_dir: 'desc', page: 1, per_page: 20,
+const filters = ref({
+  search: '',
+  status: '',
+  course: '',
+  school_branch: '',
 })
 
-const columns = [
-  { key: 'student_code', label: '生徒番号', type: 'code' },
-  { key: 'name', label: '氏名', type: 'text' },
-  { key: 'name_kana', label: 'フリガナ', type: 'text' },
-  { key: 'course', label: 'コース', type: 'tag' },
-  { key: 'school_branch', label: '校舎', type: 'text' },
-  { key: 'instructor', label: '担当講師', type: 'user' },
-  { key: 'enrollment_start_date', label: '入会日', type: 'date' },
-  { key: 'status', label: 'ステータス', type: 'status' },
-  { key: 'attendance_rate', label: '出席率', type: 'progress' },
-  { key: 'last_lesson_date', label: '最終受講日', type: 'date' },
-  { key: 'monthly_fee', label: '月謝', type: 'money' },
-  { key: 'guardian_name', label: '保護者氏名', type: 'text' },
-]
-
-const bulkActions = [
-  { key: 'export', label: 'CSV出力' },
-  { key: 'status', label: '一括ステータス変更' },
-]
-
-const rowActions = [
-  { key: 'detail', label: '詳細' },
-  { key: 'edit', label: '編集' },
-  { key: 'suspend', label: '休会申請' },
-  { key: 'withdraw', label: '退会処理', variant: 'danger' },
-]
-
-const confirmModal = reactive({
-  show: false, title: '', message: '', confirmLabel: '実行', variant: 'danger',
-  onConfirm: () => {},
-})
-
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
+let debounceTimer: ReturnType<typeof setTimeout>
 function debouncedLoad() {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(load, 300)
+  clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(load, 400)
 }
 
 async function load() {
   loading.value = true
   try {
-    const res = await studentsApi.list({
-      search: params.search || undefined,
-      status: params.status || undefined,
-      course: params.course || undefined,
-      school_branch: params.school_branch || undefined,
-      suspended_only: params.suspended_only ? 'true' : undefined,
-      sort_by: params.sort_by,
-      sort_dir: params.sort_dir,
-      page: params.page,
-      per_page: params.per_page,
-    })
-    rows.value = res.data.data
+    const params: Record<string, unknown> = {
+      page: meta.value.current_page,
+      per_page: meta.value.per_page,
+      sort_by: sortBy.value,
+      sort_dir: sortDir.value,
+    }
+    if (filters.value.search) params.search = filters.value.search
+    if (filters.value.status) params.status = filters.value.status
+    if (filters.value.course) params.course = filters.value.course
+    if (filters.value.school_branch) params.school_branch = filters.value.school_branch
+
+    const res = await studentsApi.list(params)
+    students.value = res.data.data
     meta.value = res.data.meta
-  } finally { loading.value = false }
-}
-
-function onSort(key: string, dir: string) { params.sort_by = key; params.sort_dir = dir; params.page = 1; load() }
-function onPage(page: number) { params.page = page; load() }
-
-function onRowAction(key: string, row: unknown) {
-  const r = row as Record<string, unknown>
-  if (key === 'detail') router.push(`/students/${r.id}`)
-  else if (key === 'edit') router.push(`/students/${r.id}/edit`)
-  else if (key === 'suspend') {
-    confirmModal.title = '休会申請'
-    confirmModal.message = `「${r.last_name} ${r.first_name}」を休会にしますか？`
-    confirmModal.confirmLabel = '休会にする'
-    confirmModal.variant = 'warning'
-    confirmModal.show = true
-    confirmModal.onConfirm = async () => {
-      await studentsApi.changeStatus(Number(r.id), '休会申請を受け付ける', Number(r.state_version))
-      toast.success('休会申請を受け付けました')
-      confirmModal.show = false
-      load()
-    }
-  } else if (key === 'withdraw') {
-    confirmModal.title = '退会処理'
-    confirmModal.message = `「${r.last_name} ${r.first_name}」を退会処理しますか？`
-    confirmModal.confirmLabel = '退会処理'
-    confirmModal.variant = 'danger'
-    confirmModal.show = true
-    confirmModal.onConfirm = async () => {
-      await studentsApi.changeStatus(Number(r.id), '退会処理を行う', Number(r.state_version))
-      toast.success('退会処理を完了しました')
-      confirmModal.show = false
-      load()
-    }
+  } catch {
+    toast.error('生徒一覧の取得に失敗しました')
+  } finally {
+    loading.value = false
   }
 }
 
-function statusLabel(s: string): string {
-  const m: Record<string, string> = { trial_applied: '体験申込', trial_done: '体験済', enrolled: '入会', active: '受講中', graduated: '卒業', suspended: '休会', withdrawn: '退会' }
-  return m[s] ?? s
+function toggleSort(col: string) {
+  if (sortBy.value === col) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortBy.value = col
+    sortDir.value = 'asc'
+  }
+  load()
 }
-function statusTone(s: string): string {
-  const m: Record<string, string> = { trial_applied: 'neutral', trial_done: 'warning', enrolled: 'primary', active: 'primary', graduated: 'success', suspended: 'warning', withdrawn: 'danger' }
-  return m[s] ?? 'neutral'
+
+function sortIcon(col: string) {
+  if (sortBy.value !== col) return '↕'
+  return sortDir.value === 'asc' ? '↑' : '↓'
 }
+
+function changePage(page: number) {
+  meta.value.current_page = page
+  load()
+}
+
+function resetFilters() {
+  filters.value = { search: '', status: '', course: '', school_branch: '' }
+  meta.value.current_page = 1
+  load()
+}
+
+const pageNumbers = computed(() => {
+  const pages = []
+  for (let i = Math.max(1, meta.value.current_page - 2); i <= Math.min(meta.value.last_page, meta.value.current_page + 2); i++) {
+    pages.push(i)
+  }
+  return pages
+})
 
 onMounted(load)
 </script>
