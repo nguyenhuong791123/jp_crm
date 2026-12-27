@@ -29,6 +29,21 @@ docker compose up -d
 docker compose logs -f be
 ```
 
+### ⚠️ 再起動時に DB が起動しない場合
+
+以下のエラーが出た場合は、既存のボリュームに不完全なデータが残っています。
+
+```
+--initialize specified but the data directory has files in it. Aborting.
+```
+
+以下のコマンドで **ボリュームごと削除**してから再起動してください（データはすべてリセットされます）。
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
 ## アクセス先
 
 | 画面 | URL |

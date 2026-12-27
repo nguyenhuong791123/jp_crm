@@ -1,36 +1,52 @@
 import React, { useEffect, useState } from "react";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  FunnelChart,
+  Funnel,
+  LabelList,
 } from "recharts";
 import client from "../api/client";
 import type { DashboardData, KpiItem } from "../types";
 
-const TONE_COLORS: Record<string, string> = {
-  success: "#4ade80", warning: "#fb923c", danger: "#f87171",
-  primary: "#60a5fa", neutral: "#94a3b8",
-};
-const TONE_BG: Record<string, string> = {
-  success: "border-green-400", warning: "border-orange-400",
-  danger: "border-red-400", primary: "border-blue-400", neutral: "border-gray-300",
+const TONE_STYLES: Record<string, string> = {
+  success: "bg-green-50 border-green-200 text-green-700",
+  danger: "bg-red-50 border-red-200 text-red-700",
+  warning: "bg-yellow-50 border-yellow-200 text-yellow-700",
+  primary: "bg-blue-50 border-blue-200 text-blue-700",
 };
 
 function KpiCard({ kpi }: { kpi: KpiItem }) {
+  const trendColor = kpi.trend > 0 ? "text-green-600" : kpi.trend < 0 ? "text-red-600" : "text-gray-400";
   return (
-    <div className={`bg-white rounded-xl shadow p-5 border-l-4 ${TONE_BG[kpi.tone] || "border-gray-300"}`}>
-      <p className="text-sm text-gray-500">{kpi.label}</p>
-      <p className="text-3xl font-bold text-gray-800 mt-1">
-        {typeof kpi.value === "number" ? kpi.value.toLocaleString() : kpi.value}
-        <span className="text-lg font-normal text-gray-500 ml-1">{kpi.unit}</span>
-      </p>
-      <div className="flex items-center justify-between mt-2">
-        {kpi.trend !== 0 && (
-          <p className={`text-sm ${kpi.trend > 0 ? "text-green-600" : "text-red-600"}`}>
-            {kpi.trend > 0 ? "▲" : "▼"} {Math.abs(kpi.trend)}
-          </p>
-        )}
-        <div className="ml-auto text-xs text-gray-400">
-          目標達成率 <span className="font-semibold text-gray-600">{kpi.achievement}%</span>
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+      <div className="flex justify-between items-start mb-3">
+        <span className="text-sm text-gray-500">{kpi.label}</span>
+        <span className={`text-xs font-medium ${trendColor}`}>
+          {kpi.trend > 0 ? `+${kpi.trend}` : kpi.trend}
+        </span>
+      </div>
+      <div className="flex items-end gap-1 mb-2">
+        <span className="text-3xl font-bold text-gray-900">{kpi.value.toLocaleString()}</span>
+        <span className="text-sm text-gray-400 mb-1">{kpi.unit}</span>
+      </div>
+      <div className="flex items-center gap-2 text-xs text-gray-400">
+        <span>目標 {kpi.target.toLocaleString()}{kpi.unit}</span>
+        <div className="flex-1 bg-gray-100 rounded-full h-1.5">
+          <div
+            className={`h-1.5 rounded-full ${kpi.tone === "success" ? "bg-green-500" : kpi.tone === "danger" ? "bg-red-500" : "bg-yellow-500"}`}
+            style={{ width: `${Math.min(kpi.achievement, 100)}%` }}
+          />
         </div>
+        <span>{kpi.achievement}%</span>
       </div>
     </div>
   );
@@ -42,94 +58,112 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    client.get("/dashboard")
-      .then((res) => { setData(res.data.data); setLoading(false); })
-      .catch(() => { setError("ダッシュボードのデータを取得できませんでした"); setLoading(false); });
+    client
+      .get<{ status: string; data: DashboardData }>("/dashboard")
+      .then((res) => setData(res.data.data))
+      .catch(() => setError("ダッシュボードデータの取得に失敗しました"))
+      .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="flex items-center justify-center h-full"><p className="text-gray-500">読み込み中...</p></div>;
-  if (error || !data) return <div className="p-8"><p className="text-red-600">{error || "データがありません"}</p></div>;
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-gray-500">読み込み中...</div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-red-500">{error || "データがありません"}</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold text-gray-800 mb-5">ダッシュボード</h2>
+    <div className="p-6 space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">ダッシュボード</h1>
 
       {/* KPI カード */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        {data.kpis.map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+        {data.kpis.map((kpi) => (
+          <KpiCard key={kpi.key} kpi={kpi} />
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+      {/* チャート */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* 在籍生徒数推移 */}
-        {data.charts.student_trend?.length > 0 && (
-          <div className="bg-white rounded-xl shadow p-5">
-            <h3 className="text-base font-semibold text-gray-700 mb-4">在籍生徒数推移（12ヶ月）</h3>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={data.charts.student_trend}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="value" name="在籍数" fill="#60a5fa" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+          <h2 className="text-base font-semibold text-gray-700 mb-4">在籍生徒数推移（12ヶ月）</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={data.charts.student_trend}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="value" name="在籍数" stroke="#3b82f6" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="target" name="目標" stroke="#e5e7eb" strokeDasharray="5 5" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
 
-        {/* 入会ファネル */}
-        {data.charts.funnel?.length > 0 && (
-          <div className="bg-white rounded-xl shadow p-5">
-            <h3 className="text-base font-semibold text-gray-700 mb-4">入会ファネル</h3>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={data.charts.funnel} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis dataKey="label" type="category" tick={{ fontSize: 11 }} width={90} />
-                <Tooltip />
-                <Bar dataKey="value" name="件数" fill="#a78bfa" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+        {/* 入会・退会推移 */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+          <h2 className="text-base font-semibold text-gray-700 mb-4">入会・退会推移（6ヶ月）</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={data.charts.enroll_trend}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="enrolled" name="入会" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="withdrawn" name="退会" fill="#ef4444" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
-      {/* アラート */}
-      {data.alerts?.length > 0 && (
-        <div className="bg-white rounded-xl shadow p-5 mb-5">
-          <h3 className="text-base font-semibold text-gray-700 mb-3">アラート</h3>
-          <div className="space-y-2">
+      {/* アラートとタスク */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {/* アラート */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+          <h2 className="text-base font-semibold text-gray-700 mb-4">アラート</h2>
+          <div className="space-y-3">
             {data.alerts.map((alert, i) => (
-              <div key={i} className="flex items-start gap-3 p-3 rounded-lg"
-                style={{ backgroundColor: `${TONE_COLORS[alert.tone]}1a` }}>
-                <span className="w-2 h-2 rounded-full mt-2 flex-shrink-0"
-                  style={{ backgroundColor: TONE_COLORS[alert.tone] }} />
-                <div>
-                  <p className="font-medium text-gray-800 text-sm">{alert.title}</p>
-                  <p className="text-gray-600 text-xs mt-0.5">{alert.body}</p>
-                </div>
+              <div
+                key={i}
+                className={`border rounded-lg p-3 text-sm ${TONE_STYLES[alert.tone] ?? TONE_STYLES.primary}`}
+              >
+                <div className="font-medium">{alert.title}</div>
+                <div className="text-xs mt-1 opacity-80">{alert.body}</div>
               </div>
             ))}
           </div>
         </div>
-      )}
 
-      {/* タスク */}
-      {data.tasks?.length > 0 && (
-        <div className="bg-white rounded-xl shadow p-5">
-          <h3 className="text-base font-semibold text-gray-700 mb-3">本日のタスク</h3>
-          <ul className="divide-y">
+        {/* タスク */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+          <h2 className="text-base font-semibold text-gray-700 mb-4">本日のタスク</h2>
+          <div className="space-y-3">
             {data.tasks.map((task, i) => (
-              <li key={i} className="py-3 flex items-center gap-3">
-                <span className="text-orange-500">📌</span>
+              <div key={i} className="flex items-center gap-3 text-sm border-b border-gray-50 pb-2 last:border-0">
+                <span className="text-gray-400">□</span>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-800">{task.title}</p>
-                  <p className="text-xs text-gray-500">期限: {task.due}</p>
+                  <div className="text-gray-700">{task.title}</div>
+                  <div className="text-xs text-gray-400">期限: {task.due}</div>
                 </div>
-              </li>
+                <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">
+                  {task.status === "pending" ? "未対応" : task.status}
+                </span>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
