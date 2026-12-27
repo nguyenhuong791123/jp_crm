@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Student;
-use App\Models\Guardian;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +18,7 @@ class DashboardController extends Controller
         $course = $request->get('course', 'all');
 
         [$start, $end] = $this->getPeriodRange($period);
-        [$prevStart, $prevEnd] = $this->getPrevPeriodRange($period, $start, $end);
+        [$prevStart, $prevEnd] = $this->getPrevPeriodRange($start);
 
         $kpis = $this->calcKpis($start, $end, $prevStart, $prevEnd, $branch, $course);
         $charts = $this->calcCharts($branch, $course);
@@ -57,12 +56,11 @@ class DashboardController extends Controller
         };
     }
 
-    private function getPrevPeriodRange(string $period, Carbon $start, Carbon $end): array
+    private function getPrevPeriodRange(Carbon $start): array
     {
-        $diff = $start->diffInDays($end) + 1;
         return [
-            $start->copy()->subDays($diff),
-            $start->copy()->subDay(),
+            $start->copy()->subMonth()->startOfMonth(),
+            $start->copy()->subMonth()->endOfMonth(),
         ];
     }
 
@@ -94,16 +92,16 @@ class DashboardController extends Controller
 
         // 出席率
         $totalLessons = DB::table('attendances')
-            ->whereBetween('lesson_date', [$start, $end])->count();
+            ->whereBetween('lesson_date', [$start->toDateString(), $end->toDateString()])->count();
         $presentLessons = DB::table('attendances')
-            ->whereBetween('lesson_date', [$start, $end])
+            ->whereBetween('lesson_date', [$start->toDateString(), $end->toDateString()])
             ->where('status', 'present')->count();
         $attendance = $totalLessons > 0 ? round($presentLessons / $totalLessons * 100, 1) : 0;
 
         $prevTotalLessons = DB::table('attendances')
-            ->whereBetween('lesson_date', [$prevStart, $prevEnd])->count();
+            ->whereBetween('lesson_date', [$prevStart->toDateString(), $prevEnd->toDateString()])->count();
         $prevPresent = DB::table('attendances')
-            ->whereBetween('lesson_date', [$prevStart, $prevEnd])
+            ->whereBetween('lesson_date', [$prevStart->toDateString(), $prevEnd->toDateString()])
             ->where('status', 'present')->count();
         $prevAttendance = $prevTotalLessons > 0 ? round($prevPresent / $prevTotalLessons * 100, 1) : 0;
 
@@ -120,16 +118,13 @@ class DashboardController extends Controller
             ->where('status', 'withdrawn')->count();
         $prevChurn = $prevMonthStart > 0 ? round($prevWithdrawn / $prevMonthStart * 100, 1) : 0;
 
-        // 月謝収入（デモ: monthly_fee合計/1000千円）
+        // 月謝収入（月謝合計/1000千円）
         $tuitionRaw = Student::where('status', 'active')->sum('monthly_fee');
         $tuition = round($tuitionRaw / 1000, 1);
         $prevTuition = round($tuitionRaw * 0.95 / 1000, 1);
 
-        // 未納件数（デモデータ: 一部デモ値）
-        $unpaid = Student::where('status', 'active')
-            ->where('monthly_fee', '>', 0)
-            ->where('billing_cycle', 'every_1st')
-            ->count() > 0 ? rand(3, 8) : 0;
+        // 未納件数（デモ値）
+        $unpaid = 5;
 
         return [
             [
@@ -228,24 +223,24 @@ class DashboardController extends Controller
             ->selectRaw('course, count(*) as count')
             ->groupBy('course')
             ->get()
-            ->map(fn($r) => ['course' => $r->course, 'count' => $r->count])
+            ->map(fn($r) => ['course' => $r->course ?? '未設定', 'count' => (int)$r->count])
             ->values();
 
         // 入会・退会推移
         $enrollWithdrawData = [];
         for ($i = 11; $i >= 0; $i--) {
             $month = Carbon::now()->subMonths($i);
-            $enrolled = Student::whereYear('enrollment_start_date', $month->year)
+            $enrolledCnt = Student::whereYear('enrollment_start_date', $month->year)
                 ->whereMonth('enrollment_start_date', $month->month)
                 ->count();
-            $withdrawn = Student::where('status', 'withdrawn')
+            $withdrawnCnt = Student::where('status', 'withdrawn')
                 ->whereYear('updated_at', $month->year)
                 ->whereMonth('updated_at', $month->month)
                 ->count();
             $enrollWithdrawData[] = [
                 'month' => $month->format('Y年n月'),
-                'enrolled' => $enrolled,
-                'withdrawn' => $withdrawn,
+                'enrolled' => $enrolledCnt,
+                'withdrawn' => $withdrawnCnt,
             ];
         }
 
@@ -261,26 +256,27 @@ class DashboardController extends Controller
         $days = ['月', '火', '水', '木', '金', '土'];
         $slots = ['16:00', '17:30', '19:00', '20:30'];
         $heatmap = [];
-        foreach ($days as $day) {
-            foreach ($slots as $slot) {
+        $seed = 42;
+        foreach ($days as $di => $day) {
+            foreach ($slots as $si => $slot) {
+                $seed = ($seed * 1103515245 + 12345) & 0x7fffffff;
                 $heatmap[] = [
                     'day' => $day,
                     'slot' => $slot,
-                    'rate' => rand(50, 100),
+                    'rate' => 50 + ($seed % 51),
                 ];
             }
         }
 
         // 出席率vs成績（デモデータ）
         $scatter = Student::where('status', 'active')
-            ->inRandomOrder()
             ->limit(30)
             ->get()
             ->map(fn($s) => [
                 'student_id' => $s->id,
                 'name' => $s->full_name,
-                'attendance' => $s->attendance_rate ?? rand(60, 100),
-                'avg_score' => rand(50, 95),
+                'attendance' => (float)($s->attendance_rate ?? 80),
+                'avg_score' => 50 + ($s->id % 46),
                 'risk' => ($s->attendance_rate ?? 80) < 70,
             ]);
 
@@ -327,9 +323,9 @@ class DashboardController extends Controller
     private function getAlerts(): array
     {
         $consecutiveAbsent = Student::where('status', 'active')
-            ->whereHas('attendances', function($q) {
+            ->whereHas('attendances', function ($q) {
                 $q->where('status', 'absent')
-                    ->where('lesson_date', '>=', Carbon::now()->subWeeks(2));
+                    ->where('lesson_date', '>=', Carbon::now()->subWeeks(2)->toDateString());
             })->count();
 
         return [
@@ -394,16 +390,15 @@ class DashboardController extends Controller
 
     private function getActivities(): array
     {
-        $logs = AuditLog::with('user')
-            ->whereNotIn('action', ['LOGIN', 'LOGOUT'])
+        $logs = AuditLog::whereNotIn('action', ['LOGIN', 'LOGOUT'])
             ->orderByDesc('created_at')
             ->limit(8)
             ->get();
 
         return $logs->map(fn($log) => [
-            'time' => $log->created_at->format('Y/m/d HH:mm'),
-            'user' => $log->user_name,
-            'content' => $log->target_label . 'を' . $this->actionLabel($log->action) . 'しました',
+            'time' => Carbon::parse($log->created_at)->format('Y/m/d H:i'),
+            'user' => $log->user_name ?? 'システム',
+            'content' => ($log->target_label ?? '') . 'を' . $this->actionLabel($log->action) . 'しました',
             'status' => 'done',
         ])->values()->toArray();
     }

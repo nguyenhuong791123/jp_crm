@@ -2,7 +2,7 @@ version: "3.9"
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${DB_DATABASE:-jprep_crm}
       POSTGRES_USER: ${DB_USERNAME:-jprep}
@@ -14,12 +14,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
-  sftp:
-    image: atmoz/sftp:alpine
-    command: "${SFTP_USER:-app}:${SFTP_PASSWORD:-app_pass}:1001::upload"
-    volumes:
-      - sftp-data:/home/${SFTP_USER:-app}/upload
+    # DBのホストポートは公開しない（内部サービス）
 
   mailpit:
     image: axllent/mailpit:latest
@@ -38,7 +33,7 @@ services:
       APP_ENV: ${APP_ENV:-local}
       APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
       APP_DEBUG: ${APP_DEBUG:-true}
-      APP_URL: ${APP_URL:-http://localhost:${BE_PORT:-8000}}
+      APP_URL: ${APP_URL:-http://localhost:8080}
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
@@ -48,11 +43,6 @@ services:
       CACHE_DRIVER: database
       SESSION_DRIVER: database
       QUEUE_CONNECTION: database
-      SFTP_HOST: sftp
-      SFTP_PORT: 22
-      SFTP_USER: ${SFTP_USER:-app}
-      SFTP_PASSWORD: ${SFTP_PASSWORD:-app_pass}
-      SFTP_BASE_PATH: ${SFTP_BASE_PATH:-/upload}
       MAIL_MAILER: smtp
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
@@ -64,32 +54,33 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dummy-client-id.apps.googleusercontent.com}
       JWT_SECRET: ${JWT_SECRET:-demo-jwt-secret-key-for-local-development-only}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-demo-encryption-key-32chars-local}
+      FRONTEND_URL: http://localhost:${FE_PORT:-3000}
     ports:
-      - "${BE_PORT:-8000}:8000"
+      - "${BE_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
-      sftp:
-        condition: service_started
       mailpit:
         condition: service_started
     volumes:
       - be-storage:/var/www/html/storage/app
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/health/ready || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
 
   fe:
     build:
       context: ./fe
       dockerfile: Dockerfile
-      args:
-        VITE_API_BASE: ""
-    environment:
-      VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dummy-client-id.apps.googleusercontent.com}
     ports:
       - "${FE_PORT:-3000}:80"
     depends_on:
-      - be
+      be:
+        condition: service_healthy
 
 volumes:
   db-data:
-  sftp-data:
   be-storage:

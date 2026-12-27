@@ -11,30 +11,6 @@ $warning: #B45309;
 $danger: #B91C1C;
 
 // Bootstrap変数の上書き
-$theme-colors: (
-  "primary": $primary,
-  "secondary": $secondary,
-  "success": $success,
-  "warning": $warning,
-  "danger": $danger,
-);
-
-$border-radius: 8px;
-$border-radius-lg: 12pxFILE: fe/src/styles/variables.scss
-```scss
-// J PREP CRM カラー変数 (ライトモード)
-$primary: #123C7E;
-$secondary: #007AFF;
-$background: #F0F4FA;
-$surface: #FFFFFF;
-$text-primary: #1A2744;
-$text-secondary: #4E6080;
-$border: #C8D6EA;
-$success: #15803D;
-$warning: #B45309;
-$danger: #B91C1C;
-
 $border-radius: 8px;
 $border-radius-lg: 12px;
 $border-radius-sm: 6px;
-```

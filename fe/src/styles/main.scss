@@ -138,10 +138,10 @@ body {
       color: var(--color-primary);
       font-weight: 600;
     }
-
-    .dark &:hover { background: rgba(74,143,255,0.08); }
-    .dark &.active { background: rgba(74,143,255,0.12); }
   }
+
+  .dark & .nav-item:hover { background: rgba(74,143,255,0.08); }
+  .dark & .nav-item.active { background: rgba(74,143,255,0.12); }
 }
 
 // ヘッダー
@@ -276,7 +276,6 @@ body {
     transition: background 0.1s;
 
     &:hover td { background: rgba(18,60,126,0.03); }
-    .dark &:hover td { background: rgba(74,143,255,0.05); }
   }
 }
 
