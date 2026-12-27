@@ -5,14 +5,85 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ServerSetting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ServerSettingController extends Controller
 {
+    /**
+     * プライベートIPレンジおよびSSRFリスクのあるホストを拒否する。
+     * RFC1918 / RFC5735 / ループバック / リンクローカル / IPv6特殊アドレスを対象とする。
+     */
+    private function isAllowedHost(string $host): bool
+    {
+        // 許可するホワイトリスト（開発環境用）
+        $allowedHosts = array_filter(
+            array_map('trim', explode(',', env('SERVER_TEST_ALLOWED_HOSTS', 'mailpit,sftp')))
+        );
+
+        // ホワイトリストに含まれるホスト名は許可
+        if (in_array(strtolower($host), $allowedHosts, true)) {
+            return true;
+        }
+
+        // DNS解決してIPアドレスを検証
+        $ip = @gethostbyname($host);
+
+        // ループバック
+        if ($ip === '127.0.0.1' || $ip === 'localhost') {
+            return false;
+        }
+
+        // IPv4の特殊レンジを拒否
+        $privateRanges = [
+            ['10.0.0.0',     '10.255.255.255'],     // RFC1918 クラスA
+            ['172.16.0.0',   '172.31.255.255'],      // RFC1918 クラスB
+            ['192.168.0.0',  '192.168.255.255'],     // RFC1918 クラスC
+            ['127.0.0.0',    '127.255.255.255'],     // ループバック
+            ['169.254.0.0',  '169.254.255.255'],     // リンクローカル
+            ['100.64.0.0',   '100.127.255.255'],     // 共有アドレス空間（RFC6598）
+            ['0.0.0.0',      '0.255.255.255'],       // 無効レンジ
+            ['224.0.0.0',    '255.255.255.255'],     // マルチキャスト・ブロードキャスト
+        ];
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $ipLong = ip2long($ip);
+            foreach ($privateRanges as [$start, $end]) {
+                if ($ipLong >= ip2long($start) && $ipLong <= ip2long($end)) {
+                    return false;
+                }
+            }
+        }
+
+        // IPv6特殊アドレスを拒否
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            // ループバック (::1)
+            if ($ip === '::1') {
+                return false;
+            }
+            // リンクローカル (fe80::/10)
+            if (strncasecmp($ip, 'fe80', 4) === 0) {
+                return false;
+            }
+            // ユニークローカル (fc00::/7)
+            $firstByte = hexdec(substr(str_replace(':', '', $ip), 0, 2));
+            if (($firstByte & 0xfe) === 0xfc) {
+                return false;
+            }
+        }
+
+        // DNS解決に失敗した場合（$ip === $host）はホスト名のまま
+        // 外部ホスト名として許可（Dockerネットワーク上のサービス名は上のホワイトリストで処理済み）
+        return true;
+    }
+
     public function index(Request $request)
     {
         $q = ServerSetting::query();
-        if ($kind = $request->get('kind')) $q->where('kind', $kind);
+        if ($kind = $request->get('kind')) {
+            if (!in_array($kind, ['mail', 'file'], true)) {
+                return response()->json(['status' => 'error', 'error' => ['message' => '無効なkindです']], 422);
+            }
+            $q->where('kind', $kind);
+        }
         return response()->json(['status' => 'ok', 'data' => $q->get()]);
     }
 
@@ -79,21 +150,47 @@ class ServerSettingController extends Controller
     public function test(int $id)
     {
         $s = ServerSetting::findOrFail($id);
+
+        // SSRFガード: ホストをホワイトリスト・プライベートIPレンジでチェック
+        if (!$s->host || !$this->isAllowedHost($s->host)) {
+            return response()->json([
+                'status' => 'error',
+                'error' => ['code' => 'FORBIDDEN_HOST', 'message' => '接続先ホストは許可されていません'],
+            ], 422);
+        }
+
+        // ポート範囲チェック（well-known以外の危険なポートを制限）
+        $port = (int)$s->port;
+        $allowedPorts = $s->kind === 'mail'
+            ? [25, 465, 587, 1025, 2525]
+            : [22];
+
+        if (!in_array($port, $allowedPorts, true)) {
+            return response()->json([
+                'status' => 'error',
+                'error' => ['code' => 'FORBIDDEN_PORT', 'message' => "このポート({$port})への接続テストは許可されていません"],
+            ], 422);
+        }
+
         try {
             if ($s->kind === 'mail') {
-                $transport = new \Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport($s->host, (int)$s->port);
+                $transport = new \Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport($s->host, $port);
                 $transport->start();
                 $transport->stop();
                 return response()->json(['status' => 'ok', 'message' => 'SMTP接続成功']);
             } elseif ($s->kind === 'file') {
-                $sftp = new \phpseclib3\Net\SFTP($s->host, (int)$s->port, 10);
+                $sftp = new \phpseclib3\Net\SFTP($s->host, $port, 10);
                 $ok = $sftp->login($s->username, $s->getDecryptedPassword() ?? '');
                 if (!$ok) throw new \RuntimeException('SFTP認証失敗');
                 return response()->json(['status' => 'ok', 'message' => 'SFTP接続成功']);
             }
         } catch (\Throwable $e) {
-            return response()->json(['status' => 'error', 'error' => ['message' => '接続テスト失敗: ' . $e->getMessage()]], 422);
+            return response()->json([
+                'status' => 'error',
+                'error' => ['message' => '接続テスト失敗'],
+            ], 422);
         }
+
         return response()->json(['status' => 'error', 'error' => ['message' => '未対応のkindです']], 400);
     }
 
@@ -101,19 +198,19 @@ class ServerSettingController extends Controller
     {
         $r = $required ? 'required' : 'sometimes';
         return $request->validate([
-            'kind' => "{$r}|in:mail,file",
-            'name' => "{$r}|string|max:100",
-            'host' => "{$r}|string|max:255",
-            'port' => "{$r}|integer",
-            'protocol' => "{$r}|string",
-            'username' => 'nullable|string|max:255',
-            'password' => 'nullable|string|max:500',
+            'kind'         => "{$r}|in:mail,file",
+            'name'         => "{$r}|string|max:100",
+            'host'         => "{$r}|string|max:255|regex:/^[a-zA-Z0-9._\-]+$/",
+            'port'         => "{$r}|integer|min:1|max:65535",
+            'protocol'     => "{$r}|string|in:none,ssl,tls,sftp",
+            'username'     => 'nullable|string|max:255',
+            'password'     => 'nullable|string|max:500',
             'from_address' => 'nullable|email|max:255',
-            'from_name' => 'nullable|string|max:100',
-            'base_path' => 'nullable|string|max:500',
-            'options' => 'nullable|array',
-            'is_default' => 'boolean',
-            'is_active' => 'boolean',
+            'from_name'    => 'nullable|string|max:100',
+            'base_path'    => 'nullable|string|max:500',
+            'options'      => 'nullable|array',
+            'is_default'   => 'boolean',
+            'is_active'    => 'boolean',
         ]);
     }
 }
