@@ -7,6 +7,7 @@ use App\Models\Student;
 use App\Models\AuditLog;
 use App\Models\Workflow;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class StudentController extends Controller
@@ -64,13 +65,15 @@ class StudentController extends Controller
 
         $validated = $this->validateStudentData($request);
 
-        $studentCode = 'STU-' . str_pad(Student::max('id') + 1, 5, '0', STR_PAD_LEFT);
-        $validated['student_code'] = $studentCode;
-        $validated['status'] = 'trial_applied';
-        $validated['state_version'] = 1;
-        $validated['attendance_rate'] = 0;
+        $student = DB::transaction(function () use ($validated) {
+            $studentCode = 'STU-' . str_pad(Student::max('id') + 1, 5, '0', STR_PAD_LEFT);
+            $validated['student_code'] = $studentCode;
+            $validated['status'] = 'trial_applied';
+            $validated['state_version'] = 1;
+            $validated['attendance_rate'] = 0;
 
-        $student = Student::create($validated);
+            return Student::create($validated);
+        });
 
         $this->audit('CREATE', 'Student', $student->id, $student->full_name);
 
@@ -108,37 +111,46 @@ class StudentController extends Controller
     {
         $this->authorizeRoles(['system_admin', 'head_admin', 'branch_admin', 'staff']);
 
-        $student = Student::findOrFail($id);
-
         $request->validate([
             'state_version' => 'required|integer',
             'edit_reason' => 'required|string|max:500',
         ]);
 
-        if ((int) $request->state_version !== $student->state_version) {
-            return response()->json([
-                'status' => 'error',
-                'error' => ['code' => 'CONFLICT', 'message' => '他のユーザーが先に更新しています'],
-            ], 409);
-        }
-
         $validated = $this->validateStudentData($request, false);
-        $before = $student->toArray();
-        $validated['state_version'] = $student->state_version + 1;
-        $student->update($validated);
+        $editReason = $request->input('edit_reason');
 
-        $this->audit('UPDATE', 'Student', $student->id, $student->full_name, $before, $student->toArray(), $request->edit_reason);
+        [$student, $before] = DB::transaction(function () use ($id, $request, $validated) {
+            // 行ロックを取得してから state_version を検証する
+            $student = Student::lockForUpdate()->findOrFail($id);
+
+            if ((int) $request->state_version !== $student->state_version) {
+                // トランザクション内で競合を検出して例外をスローし、ロールバックさせる
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                    response()->json([
+                        'status' => 'error',
+                        'error' => ['code' => 'CONFLICT', 'message' => '他のユーザーが先に更新しています'],
+                    ], 409)
+                );
+            }
+
+            $before = $student->toArray();
+            $validated = array_merge($validated ?? [], ['state_version' => $student->state_version + 1]);
+            $student->update($validated);
+
+            return [$student, $before];
+        });
+
+        $this->audit('UPDATE', 'Student', $student->id, $student->full_name, $before, $student->toArray(), $editReason);
 
         return response()->json([
             'status' => 'ok',
             'data' => $student->fresh(),
-            'state_version' => $student->state_version,
+            'state_version' => $student->fresh()->state_version,
         ]);
     }
 
     public function changeStatus(Request $request, int $id)
     {
-        $student = Student::findOrFail($id);
         $user = auth('api')->user();
 
         $request->validate([
@@ -146,79 +158,104 @@ class StudentController extends Controller
             'state_version' => 'required|integer',
         ]);
 
-        if ((int) $request->state_version !== $student->state_version) {
-            return response()->json([
-                'status' => 'error',
-                'error' => ['code' => 'CONFLICT', 'message' => '競合が発生しました'],
-            ], 409);
-        }
+        $action = $request->input('action');
+        $stateVersion = (int) $request->input('state_version');
 
-        // ワークフロー遷移検証
-        $workflow = Workflow::where('module', 'enrolled_students')->with('transitions')->first();
-        $allowedTransition = null;
+        $result = DB::transaction(function () use ($id, $action, $stateVersion, $user) {
+            // 行ロックを取得してから state_version を検証する
+            $student = Student::lockForUpdate()->findOrFail($id);
 
-        if ($workflow) {
-            $allowedTransition = $workflow->transitions()
-                ->where('from_state', $student->status)
-                ->where('action', $request->action)
-                ->first();
-
-            if (!$allowedTransition) {
-                return response()->json([
-                    'status' => 'error',
-                    'error' => ['code' => 'INVALID_TRANSITION', 'message' => 'この操作は現在の状態では実行できません'],
-                ], 422);
+            if ($stateVersion !== $student->state_version) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                    response()->json([
+                        'status' => 'error',
+                        'error' => ['code' => 'CONFLICT', 'message' => '競合が発生しました'],
+                    ], 409)
+                );
             }
 
-            // ロール検証
-            $actorRole = $allowedTransition->actor_role;
-            if ($actorRole !== 'system' && $actorRole !== $user->role) {
-                $roleHierarchy = ['staff' => 1, 'branch_admin' => 2, 'head_admin' => 3, 'system_admin' => 4];
-                $userLevel = $roleHierarchy[$user->role] ?? 0;
-                $requiredLevel = $roleHierarchy[$actorRole] ?? 99;
-                if ($userLevel < $requiredLevel) {
-                    return response()->json([
-                        'status' => 'error',
-                        'error' => ['code' => 'FORBIDDEN', 'message' => 'この操作を実行する権限がありません'],
-                    ], 403);
+            // ワークフロー遷移検証
+            $workflow = Workflow::where('module', 'enrolled_students')->with('transitions')->first();
+            $newStatus = null;
+
+            if ($workflow) {
+                $allowedTransition = $workflow->transitions()
+                    ->where('from_state', $student->status)
+                    ->where('action', $action)
+                    ->first();
+
+                if (!$allowedTransition) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                        response()->json([
+                            'status' => 'error',
+                            'error' => ['code' => 'INVALID_TRANSITION', 'message' => 'この操作は現在の状態では実行できません'],
+                        ], 422)
+                    );
+                }
+
+                // ロール検証
+                $actorRole = $allowedTransition->actor_role;
+                if ($actorRole !== 'system' && $actorRole !== $user->role) {
+                    $roleHierarchy = ['staff' => 1, 'branch_admin' => 2, 'head_admin' => 3, 'system_admin' => 4];
+                    $userLevel = $roleHierarchy[$user->role] ?? 0;
+                    $requiredLevel = $roleHierarchy[$actorRole] ?? 99;
+                    if ($userLevel < $requiredLevel) {
+                        throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                            response()->json([
+                                'status' => 'error',
+                                'error' => ['code' => 'FORBIDDEN', 'message' => 'この操作を実行する権限がありません'],
+                            ], 403)
+                        );
+                    }
+                }
+
+                $newStatus = $allowedTransition->to_state;
+            } else {
+                // ワークフローが未設定の場合のフォールバック
+                $statusMap = [
+                    '体験レッスン実施・出欠記録' => 'trial_done',
+                    '入会手続きを確定する' => 'enrolled',
+                    '受講開始日を迎えて受講中へ移行（自動）' => 'active',
+                    '休会申請を受け付ける' => 'suspended',
+                    '休会を解除して受講再開する' => 'active',
+                    '修了・卒業処理を行う' => 'graduated',
+                    '退会処理を行う' => 'withdrawn',
+                    '入会見送りとしてクローズする' => 'withdrawn',
+                    '休会から退会へ切り替える' => 'withdrawn',
+                ];
+                $newStatus = $statusMap[$action] ?? null;
+                if (!$newStatus) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                        response()->json([
+                            'status' => 'error',
+                            'error' => ['code' => 'INVALID_ACTION', 'message' => '無効な操作です'],
+                        ], 422)
+                    );
                 }
             }
 
-            $newStatus = $allowedTransition->to_state;
-        } else {
-            // ワークフローが未設定の場合のフォールバック
-            $statusMap = [
-                '体験レッスン実施・出欠記録' => 'trial_done',
-                '入会手続きを確定する' => 'enrolled',
-                '受講開始日を迎えて受講中へ移行（自動）' => 'active',
-                '休会申請を受け付ける' => 'suspended',
-                '休会を解除して受講再開する' => 'active',
-                '修了・卒業処理を行う' => 'graduated',
-                '退会処理を行う' => 'withdrawn',
-                '入会見送りとしてクローズする' => 'withdrawn',
-                '休会から退会へ切り替える' => 'withdrawn',
-            ];
-            $newStatus = $statusMap[$request->action] ?? null;
-            if (!$newStatus) {
-                return response()->json([
-                    'status' => 'error',
-                    'error' => ['code' => 'INVALID_ACTION', 'message' => '無効な操作です'],
-                ], 422);
-            }
-        }
+            $before = $student->toArray();
+            $student->update([
+                'status' => $newStatus,
+                'state_version' => $student->state_version + 1,
+            ]);
 
-        $before = $student->toArray();
-        $student->update([
-            'status' => $newStatus,
-            'state_version' => $student->state_version + 1,
-        ]);
+            return ['student' => $student, 'before' => $before, 'newStatus' => $newStatus];
+        });
 
-        $this->audit('STATUS_CHANGE', 'Student', $student->id, $student->full_name . ' → ' . $newStatus, $before, $student->toArray());
+        $this->audit(
+            'STATUS_CHANGE',
+            'Student',
+            $result['student']->id,
+            $result['student']->full_name . ' → ' . $result['newStatus'],
+            $result['before'],
+            $result['student']->toArray()
+        );
 
         return response()->json([
             'status' => 'ok',
-            'data' => $student->fresh(),
-            'state_version' => $student->state_version,
+            'data' => $result['student']->fresh(),
+            'state_version' => $result['student']->fresh()->state_version,
         ]);
     }
 
@@ -226,18 +263,26 @@ class StudentController extends Controller
     {
         $this->authorizeRoles(['system_admin']);
 
-        $student = Student::findOrFail($id);
         $request->validate(['state_version' => 'required|integer']);
+        $stateVersion = (int) $request->input('state_version');
 
-        if ((int) $request->state_version !== $student->state_version) {
-            return response()->json([
-                'status' => 'error',
-                'error' => ['code' => 'CONFLICT', 'message' => '競合が発生しました'],
-            ], 409);
-        }
+        $student = DB::transaction(function () use ($id, $stateVersion) {
+            $student = Student::lockForUpdate()->findOrFail($id);
 
-        $this->audit('DELETE', 'Student', $student->id, $student->full_name);
-        $student->delete();
+            if ($stateVersion !== $student->state_version) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                    response()->json([
+                        'status' => 'error',
+                        'error' => ['code' => 'CONFLICT', 'message' => '競合が発生しました'],
+                    ], 409)
+                );
+            }
+
+            $this->audit('DELETE', 'Student', $student->id, $student->full_name);
+            $student->delete();
+
+            return $student;
+        });
 
         return response()->json(['status' => 'ok']);
     }
