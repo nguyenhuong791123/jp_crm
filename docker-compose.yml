@@ -1,0 +1,95 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-jprep_crm}
+      POSTGRES_USER: ${DB_USERNAME:-jprep}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jprep_pass}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-jprep} -d ${DB_DATABASE:-jprep_crm}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sftp:
+    image: atmoz/sftp:alpine
+    command: "${SFTP_USER:-app}:${SFTP_PASSWORD:-app_pass}:1001::upload"
+    volumes:
+      - sftp-data:/home/${SFTP_USER:-app}/upload
+
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  be:
+    build:
+      context: ./be
+      dockerfile: Dockerfile
+    environment:
+      APP_NAME: "J PREP CRM"
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: ${APP_URL:-http://localhost:${BE_PORT:-8000}}
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-jprep_crm}
+      DB_USERNAME: ${DB_USERNAME:-jprep}
+      DB_PASSWORD: ${DB_PASSWORD:-jprep_pass}
+      CACHE_DRIVER: database
+      SESSION_DRIVER: database
+      QUEUE_CONNECTION: database
+      SFTP_HOST: sftp
+      SFTP_PORT: 22
+      SFTP_USER: ${SFTP_USER:-app}
+      SFTP_PASSWORD: ${SFTP_PASSWORD:-app_pass}
+      SFTP_BASE_PATH: ${SFTP_BASE_PATH:-/upload}
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_ENCRYPTION: ""
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@jprep.co.jp}
+      MAIL_FROM_NAME: "J PREP CRM"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dummy-client-id.apps.googleusercontent.com}
+      JWT_SECRET: ${JWT_SECRET:-demo-jwt-secret-key-for-local-development-only}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-demo-encryption-key-32chars-local}
+    ports:
+      - "${BE_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      sftp:
+        condition: service_started
+      mailpit:
+        condition: service_started
+    volumes:
+      - be-storage:/var/www/html/storage/app
+
+  fe:
+    build:
+      context: ./fe
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE: ""
+    environment:
+      VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dummy-client-id.apps.googleusercontent.com}
+    ports:
+      - "${FE_PORT:-3000}:80"
+    depends_on:
+      - be
+
+volumes:
+  db-data:
+  sftp-data:
+  be-storage:
