@@ -25,10 +25,18 @@ class ServerSettingController extends Controller
         }
 
         // DNS解決してIPアドレスを検証
-        $ip = @gethostbyname($host);
+        $resolved = @gethostbyname($host);
+
+        // DNS解決に失敗した場合（$resolved === $host のまま）は拒否する
+        // 解決できないホストへの接続テストは許可しない（DNSリバインディング対策）
+        if ($resolved === $host && !filter_var($host, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+
+        $ip = $resolved;
 
         // ループバック
-        if ($ip === '127.0.0.1' || $ip === 'localhost') {
+        if ($ip === '127.0.0.1' || strtolower($ip) === 'localhost') {
             return false;
         }
 
@@ -38,7 +46,7 @@ class ServerSettingController extends Controller
             ['172.16.0.0',   '172.31.255.255'],      // RFC1918 クラスB
             ['192.168.0.0',  '192.168.255.255'],     // RFC1918 クラスC
             ['127.0.0.0',    '127.255.255.255'],     // ループバック
-            ['169.254.0.0',  '169.254.255.255'],     // リンクローカル
+            ['169.254.0.0',  '169.254.255.255'],     // リンクローカル（クラウドメタデータ含む）
             ['100.64.0.0',   '100.127.255.255'],     // 共有アドレス空間（RFC6598）
             ['0.0.0.0',      '0.255.255.255'],       // 無効レンジ
             ['224.0.0.0',    '255.255.255.255'],     // マルチキャスト・ブロードキャスト
@@ -51,6 +59,8 @@ class ServerSettingController extends Controller
                     return false;
                 }
             }
+            // パブリックIPv4は許可
+            return true;
         }
 
         // IPv6特殊アドレスを拒否
@@ -68,11 +78,12 @@ class ServerSettingController extends Controller
             if (($firstByte & 0xfe) === 0xfc) {
                 return false;
             }
+            // パブリックIPv6は許可
+            return true;
         }
 
-        // DNS解決に失敗した場合（$ip === $host）はホスト名のまま
-        // 外部ホスト名として許可（Dockerネットワーク上のサービス名は上のホワイトリストで処理済み）
-        return true;
+        // IPとして認識できない場合は拒否
+        return false;
     }
 
     public function index(Request $request)

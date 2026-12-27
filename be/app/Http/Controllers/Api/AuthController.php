@@ -31,10 +31,12 @@ class AuthController extends Controller
         $ip = $request->ip();
         $key = 'demo_login_' . $ip;
 
-        if (RateLimiter::tooManyAttempts($key, 20)) {
+        // レート制限: 5分間に10回まで（デモアカウントが恒久ロックにならないよう一時制限）
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $seconds = RateLimiter::availableIn($key);
             return response()->json([
                 'status' => 'error',
-                'error' => ['code' => 'RATE_LIMITED', 'message' => 'ログイン試行回数の上限を超えました。しばらく待ってください'],
+                'error' => ['code' => 'RATE_LIMITED', 'message' => "ログイン試行回数の上限を超えました。{$seconds}秒後に再試行してください"],
             ], 429);
         }
 
@@ -43,7 +45,8 @@ class AuthController extends Controller
             ->first();
 
         if (!$user) {
-            RateLimiter::hit($key, 900);
+            // 失敗時にカウントアップ（TTL: 300秒 = 5分）
+            RateLimiter::hit($key, 300);
             return response()->json([
                 'status' => 'error',
                 'error' => ['code' => 'USER_NOT_FOUND', 'message' => 'デモユーザーが見つかりません'],
@@ -58,6 +61,19 @@ class AuthController extends Controller
         Cache::put($cacheKey, $user->id, now()->addHours(8));
 
         $user->update(['last_login_at' => now()]);
+
+        // ログイン成功を監査ログに記録
+        AuditLog::create([
+            'user_id' => $user->id,
+            'user_name' => $user->full_name ?? '',
+            'action' => 'LOGIN',
+            'target_type' => 'User',
+            'target_id' => $user->id,
+            'target_label' => $user->full_name ?? '',
+            'ip_address' => $request->ip(),
+            'user_agent' => substr($request->userAgent() ?? '', 0, 500),
+            'created_at' => now(),
+        ]);
 
         return response()->json([
             'status' => 'ok',
