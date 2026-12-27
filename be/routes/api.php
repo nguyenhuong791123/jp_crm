@@ -13,8 +13,9 @@ use App\Http\Controllers\Api\ServerSettingController;
 use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\HealthController;
 
-// ヘルスチェック
+// ヘルスチェック（認証不要）
 Route::get('/health/ready', [HealthController::class, 'ready']);
+Route::get('/health/live', [HealthController::class, 'ready']);
 
 // 認証
 Route::post('/auth/google', [AuthController::class, 'googleLogin']);
@@ -59,17 +60,17 @@ Route::middleware('auth.google')->group(function () {
         Route::apiResource('/workflows', WorkflowController::class);
         Route::get('/workflows/{id}/states', [WorkflowController::class, 'states']);
         Route::get('/workflows/{id}/transitions', [WorkflowController::class, 'transitions']);
-        
+
         // 業務フロー
         Route::apiResource('/business-flows', BusinessFlowController::class);
-        
+
         // 選択肢管理
         Route::get('/options', [OptionController::class, 'index']);
         Route::get('/options/{groupId}', [OptionController::class, 'show']);
         Route::post('/options/{groupId}/items', [OptionController::class, 'addItem']);
         Route::put('/options/items/{itemId}', [OptionController::class, 'updateItem']);
         Route::delete('/options/items/{itemId}', [OptionController::class, 'deleteItem']);
-        
+
         // サーバー設定
         Route::get('/server-settings', [ServerSettingController::class, 'index']);
         Route::post('/server-settings', [ServerSettingController::class, 'store']);

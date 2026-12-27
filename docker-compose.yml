@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   db:
     image: postgres:16-alpine
@@ -14,7 +12,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # DBのホストポートは公開しない（内部サービス）
 
   mailpit:
     image: axllent/mailpit:latest
@@ -68,7 +65,7 @@ services:
       interval: 15s
       timeout: 10s
       retries: 10
-      start_period: 60s
+      start_period: 120s
 
   fe:
     build:

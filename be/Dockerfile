@@ -50,7 +50,7 @@ RUN mkdir -p bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
-# オートローダー生成
+# オートローダー生成（--no-scripts でスクリプト実行を避ける）
 RUN composer dump-autoload --optimize --no-scripts
 
 # nginx設定

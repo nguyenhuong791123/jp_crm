@@ -26,8 +26,6 @@ done
 echo "DB接続OK"
 
 # .env ファイルが存在しない場合は環境変数から生成する
-# (docker-compose の environment セクションで全変数が渡されるため、
-#  key:generate 等の artisan コマンドが .env を要求する場合に備えて最低限のファイルを作成する)
 if [ ! -f /var/www/html/.env ]; then
     echo ".env ファイルを環境変数から生成中..."
     cat > /var/www/html/.env <<EOF
@@ -73,6 +71,27 @@ if [ -z "$CURRENT_KEY" ] || [ "$CURRENT_KEY" = "$DUMMY_KEY" ]; then
     echo "警告: APP_KEY を自動生成しました。本番環境では .env で固定してください。"
 fi
 
+# bootstrap/cache ディレクトリが書き込み可能であることを確認
+mkdir -p /var/www/html/bootstrap/cache
+chown -R www-data:www-data /var/www/html/bootstrap/cache
+chmod -R 775 /var/www/html/bootstrap/cache
+
+# storage ディレクトリのパーミッション確認
+mkdir -p \
+    /var/www/html/storage/app/public \
+    /var/www/html/storage/framework/cache/data \
+    /var/www/html/storage/framework/sessions \
+    /var/www/html/storage/framework/views \
+    /var/www/html/storage/logs
+chown -R www-data:www-data /var/www/html/storage
+chmod -R 775 /var/www/html/storage
+
+# キャッシュをクリアしてからキャッシュを再生成（設定を確実に読み込む）
+echo "設定キャッシュをクリア中..."
+php /var/www/html/artisan config:clear 2>/dev/null || true
+php /var/www/html/artisan route:clear 2>/dev/null || true
+php /var/www/html/artisan view:clear 2>/dev/null || true
+
 # マイグレーション実行
 echo "マイグレーション実行中..."
 php /var/www/html/artisan migrate --force
@@ -88,9 +107,10 @@ else
     echo "シード済みフラグを確認しました。シードをスキップします。"
 fi
 
-# キャッシュクリア
-php /var/www/html/artisan config:clear
-php /var/www/html/artisan route:clear
+# 設定キャッシュを再生成（本番向け最適化）
+echo "設定・ルートキャッシュを生成中..."
+php /var/www/html/artisan config:cache
+php /var/www/html/artisan route:cache
 
 echo "=== 起動完了。supervisordを開始します ==="
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
