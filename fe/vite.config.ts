@@ -16,6 +16,10 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // 本番ビルド時にソースマップを生成しない（内部パス・ロジックの漏えい防止）
+    sourcemap: false,
+  },
   server: {
     host: true,
     port: 5173,

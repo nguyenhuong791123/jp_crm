@@ -3,6 +3,13 @@ set -e
 
 echo "=== J PREP CRM バックエンド起動 ==="
 
+# 安全確認: APP_ENV=testing は本番コンテナでは禁止する
+# (testing モードでは demo_token_{id} 形式の固定トークンが認証を通過してしまうため)
+if [ "$APP_ENV" = "testing" ]; then
+    echo "危険: APP_ENV=testing は本番・デモコンテナでは使用できません。APP_ENV を production または local に変更してください。"
+    exit 1
+fi
+
 # DB接続待機（healthcheckで保証されているが念のため）
 echo "DB接続確認中..."
 until php -r "
